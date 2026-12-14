@@ -1,5 +1,13 @@
 # Measured movement and scoped on-demand experience
 
+**2026-12-10 default update:** feature launchers now select `experience_mode=sparse`.
+The framework supplies training rules before the first GPT navigation decision and
+before the next GPT decision after **every failed movement**, with no per-episode
+trigger cap or cooldown. This is local retrieval/injection in the existing request,
+not a model-generated `recall` call. See [SPARSE_EXPERIENCE.md](SPARSE_EXPERIENCE.md).
+The `on_demand` sections below describe the retained historical model-led mode.
+
+
 Implemented for HM3D-v2 / OVON and the independent R2R / RxR entrypoint;
 see [VLN_HARNESS_FEATURES.md](VLN_HARNESS_FEATURES.md) for native task details. This is an opt-in extension;
 `gpt_vln/` (original R2R V0), existing results and their frozen source snapshots
@@ -8,14 +16,14 @@ by installing this code. No new package dependency or training is required.
 
 ## Independent switches
 
-`--movement-validation on|off` and `--experience-mode off|legacy|on_demand`
+`--movement-validation on|off` and `--experience-mode off|legacy|on_demand|sparse`
 independently override the JSON settings in both task runners.
 `--harness-config FILE` (or `BENCHMARK_HARNESS_CONFIG`) accepts:
 
 ```json
 {
   "movement_validation": true,
-  "experience_mode": "on_demand",
+  "experience_mode": "sparse",
   "arrival_tolerance_m": 0.35,
   "minimum_progress_m": 0.03,
   "stall_steps": 3
@@ -24,7 +32,7 @@ independently override the JSON settings in both task runners.
 
 Omitting the configuration uses movement validation **off**, experience **off**.
 The supplied `configs/harness_features.json` enables both. `experience_mode` is
-`off`, `legacy` or `on_demand`; movement validation can be enabled independently.
+`off`, `legacy`, `on_demand` or `sparse`; movement validation can be enabled independently.
 `legacy` retrieves top-3 rules once from the episode instruction and appends them
 to each request, preserving the previous injection strategy. It is a compatibility
 mode, not a claim of byte-identical reproduction of historical gateway requests.

@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "status": "frozen_curated",
+  "language": "English",
+  "source_split": "train",
+  "source_experiences_sha256": "3c04e0049194a13d4458d33799eb181380dd9244cf146e66e81469be8d128cec",
+  "source_manifest_sha256": "a44b2c33b358315411af8d64a6a78038b83d6a6d3039d406a7cff989715063d8",
+  "specs_sha256": "02d8cc0d4b1b13cfd6931c014f5893a672950038a5ff3343a49a9aeb56c6e9d7",
+  "build_script_sha256": "9aa9a176041d91352cf4f04d15aebbb7cd1bdc6c70cbbaf580e213962d214afc",
+  "rule_count": 18,
+  "source_rule_count": 54271,
+  "method": "Selective assistant-curated abstraction + deterministic provenance export; no external GPT API batch.",
+  "files": {
+    "distillation_audit.json": "c2b0d2dd1d53a0e15db3861eb7ae7527e47482feac0d45d8a3f564d08b970e8e",
+    "experiences.json": "13c1f6294fadeb29b1784fb05b4db8cae183d08893ef420bbe1d52e1aef9a232",
+    "experiences.jsonl": "ce0cf0dc4253f8879714ae431b7ebb108842e833a92ee5491c772501f013b8e2",
+    "provenance.json": "6a756a79c1050b6a903550f09053b23719b2f22a6928ad57d2c6a7c5bd835e31"
+  },
+  "limits": [
+    "Not a claim of navigation improvement.",
+    "No exhaustive semantic review of all 54271 source rules.",
+    "Applicability evidence must come from the current instruction, observation and execution history.",
+    "Separate schema; do not load with the legacy Library or inject all rules into prompts.",
+    "Not validated for ObjectNav; no ObjectNav stop rules."
+  ]
+}

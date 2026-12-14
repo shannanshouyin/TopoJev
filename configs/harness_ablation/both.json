@@ -1,4 +1,4 @@
 {
   "movement_validation": true,
-  "experience_mode": "on_demand"
+  "experience_mode": "sparse"
 }

@@ -113,5 +113,16 @@ def aggregate_results(output, ids):
             'actual_usage':usage,'experience_usage':experience,
             'accepted_episode_wall_seconds':sum(record['episode_wall_seconds'] for record in records),
             'movement_validation_counts':{state:sum(record.get('movement_validation_counts',{}).get(state,0) for record in records) for state in ['reached','blocked','partial']}}
+    by_kind = {}
+    # Separate request-purpose totals include incomplete archived attempts too.
+    for path in list(output.glob('episodes/*/usage_by_kind.json')) + list(output.glob('incomplete_attempts/**/usage_by_kind.json')):
+        for kind, values in json.loads(path.read_text()).items():
+            bucket = by_kind.setdefault(kind, {})
+            for key, value in values.items():bucket[key] = bucket.get(key, 0) + value
+    if by_kind:result['usage_by_kind'] = by_kind
+    review_stats = {}
+    for path in list(output.glob('episodes/*/completion_review_stats.json')) + list(output.glob('incomplete_attempts/**/completion_review_stats.json')):
+        for key, value in json.loads(path.read_text()).items():review_stats[key] = review_stats.get(key, 0) + value
+    if review_stats:result['completion_review_stats'] = review_stats
     write(output/'summary.json',result)
     return result

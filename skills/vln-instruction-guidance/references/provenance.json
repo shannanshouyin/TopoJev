@@ -1,0 +1,671 @@
+{
+  "method": "Selective assistant-curated abstraction + deterministic provenance export; no external GPT API batch.",
+  "limitations": [
+    "Not a claim of navigation improvement.",
+    "No exhaustive semantic review of all 54271 source rules.",
+    "Applicability evidence must come from the current instruction, observation and execution history.",
+    "Separate schema; do not load with the legacy Library or inject all rules into prompts.",
+    "Not validated for ObjectNav; no ObjectNav stop rules."
+  ],
+  "source_experiences_sha256": "3c04e0049194a13d4458d33799eb181380dd9244cf146e66e81469be8d128cec",
+  "packaged_library_sha256": "13c1f6294fadeb29b1784fb05b4db8cae183d08893ef420bbe1d52e1aef9a232",
+  "rules": [
+    {
+      "rule_id": "decision_cross_before_turn",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "40d8345cddc95016cadd0c01a21a6703a061a08ce1058534c284f154b1103669",
+        "d765ed8076b6616af86c9192990fda22f9431551331f05b67c84e3cc50729666"
+      ],
+      "source_rules": [
+        {
+          "condition": "When an instruction sequences a porch exit, a right turn, and a stair ascent.",
+          "action": "Cross onto the porch, turn right, and go straight up the indicated stairs.",
+          "caveat": "Apply the right turn after crossing the threshold, not while still inside; approaching the stairs is not the same as going up them.",
+          "theme": "sequence",
+          "id": "40d8345cddc95016cadd0c01a21a6703a061a08ce1058534c284f154b1103669",
+          "evidence": [
+            {
+              "source_id": "r2r/train/17",
+              "instruction_quote": "Go out the door onto the porch and turn right. Go straight up the set of stairs.",
+              "route_key": "r2r/jh4fc5c5qoQ/11"
+            }
+          ]
+        },
+        {
+          "condition": "When the bed is an approach cue and the instruction places the rail stop after exiting the room.",
+          "action": "Approach the bed, turn right to leave through the door, then turn left outside and stop only when you can confirm you are beside the rail.",
+          "caveat": "Do not make the final left before crossing the doorway or stop just because the rail is in view.",
+          "theme": "goal_confirmation",
+          "id": "d765ed8076b6616af86c9192990fda22f9431551331f05b67c84e3cc50729666",
+          "evidence": [
+            {
+              "source_id": "r2r/train/838",
+              "instruction_quote": "Turn right and walk out the door. Turn left and stop by the rail.",
+              "route_key": "r2r/29hnd4uzFmX/539"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_ordinal_reference",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "b9790c296cd4d0556786e34db279da92c606193155c39b7644c2e13e132e220f",
+        "74faaa736d6a60b976fe81485d3931a65bc6ce1731204cd994c7186aa5a76113"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction specifies the first right-hand door after a landing and makes the doorway itself the stopping place.",
+          "action": "Enter the hall, pass the landing, and select the first right-hand door beyond it. Stop only when the visible threshold confirms you are in that doorway.",
+          "caveat": "Do not count doors before the landing or stop in the hall merely because the correct door is in view.",
+          "theme": "goal_confirmation",
+          "id": "b9790c296cd4d0556786e34db279da92c606193155c39b7644c2e13e132e220f",
+          "evidence": [
+            {
+              "source_id": "r2r/train/8",
+              "instruction_quote": "Take the first door on the right and stop in the doorway.",
+              "route_key": "r2r/7y3sRwLe3Va/6"
+            }
+          ]
+        },
+        {
+          "condition": "When a right turn after leaving a room is followed by an ordinal doorway cue and an interior landmark.",
+          "action": "Exit the massage room, turn right, and use the first doorway on your right, checking that it leads to the room with the tanning bed.",
+          "caveat": "If the doorway order and the room landmark disagree, recheck where the right-hand doorway count starts rather than ignoring either cue.",
+          "theme": "landmark_order",
+          "id": "74faaa736d6a60b976fe81485d3931a65bc6ce1731204cd994c7186aa5a76113",
+          "evidence": [
+            {
+              "source_id": "r2r/train/19",
+              "instruction_quote": "Go into the first door on the right with a tanning bed.",
+              "route_key": "r2r/ur6pFq6Qu1A/12"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_intermediate_landmark",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "cda317de35628b41c389c98581413e0c88af0e85a9c19c71ec594dd3719259b6",
+        "e9c6baf6356919af11b7f4f12be054cc79866f278487b3e6d460e21e037bad8d"
+      ],
+      "source_rules": [
+        {
+          "condition": "When the instruction leads from a hallway into a kitchen and names the sink and stove as landmarks to pass.",
+          "action": "Follow the hallway through the kitchen entrance, then continue past the sink and stove area.",
+          "caveat": "The kitchen threshold and the appliances are intermediate cues, not the dining-area endpoint.",
+          "theme": "room_transition",
+          "id": "cda317de35628b41c389c98581413e0c88af0e85a9c19c71ec594dd3719259b6",
+          "evidence": [
+            {
+              "source_id": "r2r/train/67",
+              "instruction_quote": "through the entrance to the kitchen area",
+              "route_key": "r2r/8WUmhLawc2A/48"
+            }
+          ]
+        },
+        {
+          "condition": "When the instruction describes a sink-to-closet segment followed by a room with couches and a glass wall.",
+          "action": "Pass the sink area and enter the closet as directed, then continue into the room identified by couches and a glass wall before exiting to the deck.",
+          "caveat": "Use the couches and glass wall together to identify the intermediate room; neither one alone confirms that you have reached the deck.",
+          "theme": "sequence",
+          "id": "e9c6baf6356919af11b7f4f12be054cc79866f278487b3e6d460e21e037bad8d",
+          "evidence": [
+            {
+              "source_id": "r2r/train/91",
+              "instruction_quote": "Walk into room with couches and a glass wall.",
+              "route_key": "r2r/kEZ7cmS4wCh/71"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_endpoint_relation",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "e71424ddc612014282245582782ad81a3057d175c313a61ce9d1630a3da8f121",
+        "6e84da25769d49001dc5cc82d586a2043944919986dc9e64b381affca4cccd18"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction routes you around an island and uses a tall cabinet and wine fridge to define the stopping place.",
+          "action": "Go around the island, then use both fixtures to locate the intervening space. Stop only when you can verify that your current position is between them.",
+          "caveat": "Seeing both fixtures or reaching just one of them does not satisfy the between relation.",
+          "theme": "goal_confirmation",
+          "id": "e71424ddc612014282245582782ad81a3057d175c313a61ce9d1630a3da8f121",
+          "evidence": [
+            {
+              "source_id": "r2r/train/2",
+              "instruction_quote": "wait between the tall cabinet and wine fridge",
+              "route_key": "r2r/7y3sRwLe3Va/4"
+            }
+          ]
+        },
+        {
+          "condition": "When the current instruction specifies a waiting spot between three doors and gives cues to either side of that position or ahead.",
+          "action": "After entering the hallway, stop where you can verify that you are between the three doors, with the painting on your left and another room ahead.",
+          "caveat": "Seeing the painting alone does not confirm the requested position.",
+          "theme": "goal_confirmation",
+          "id": "6e84da25769d49001dc5cc82d586a2043944919986dc9e64b381affca4cccd18",
+          "evidence": [
+            {
+              "source_id": "r2r/train/255",
+              "instruction_quote": "wait between 3 doors",
+              "route_key": "r2r/E9uDoFAP3SH/165"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_heading_after_reorientation",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "edd9bec673b64dd61cd948010bc1cc1b7accf4f2399f2786ca9f6197489a9827",
+        "949e8eabb76481c70393282f2a37497ef23b82f9527a46de082547df4a3150a5"
+      ],
+      "source_rules": [
+        {
+          "condition": "When the instruction calls for turning around before going right down a hallway.",
+          "action": "Reorient first, then take the hallway to the right from the new heading.",
+          "caveat": "Do not interpret the hallway direction from the original facing or replace the reversal with a single right turn.",
+          "theme": "turns",
+          "id": "edd9bec673b64dd61cd948010bc1cc1b7accf4f2399f2786ca9f6197489a9827",
+          "evidence": [
+            {
+              "source_id": "r2r/train/96",
+              "instruction_quote": "Turn around and go right down the hallway.",
+              "route_key": "r2r/S9hNv5qa7GM/72"
+            }
+          ]
+        },
+        {
+          "condition": "When a doorway choice follows an explicit turn-around and room exit.",
+          "action": "After nearing the bathroom through the bedroom, turn back, walk out of the room, and select the first left-hand doorway in the new direction of travel.",
+          "caveat": "Do not use your outbound heading to decide which doorway is first on the left.",
+          "theme": "return_path",
+          "id": "949e8eabb76481c70393282f2a37497ef23b82f9527a46de082547df4a3150a5",
+          "evidence": [
+            {
+              "source_id": "r2r/train/2240",
+              "instruction_quote": "turn around and walk out the room, walk straight into first door on the left",
+              "route_key": "r2r/e9zR4mvMWw7/1442"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_stair_landing_transition",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "085ec3540030b9d7a4e4c6944fcb107c50166a473ad7193d6d0fd189ff17a6d8"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction calls for turning around, descending, and turning left at the foot of the stairs.",
+          "action": "Reverse your heading, align with the staircase, and descend. Turn left once you have reached the bottom.",
+          "caveat": "Do not take the left at the upper approach or mid-flight; the instruction ties it to the bottom rather than to a fixed number of steps.",
+          "theme": "stairs",
+          "id": "085ec3540030b9d7a4e4c6944fcb107c50166a473ad7193d6d0fd189ff17a6d8",
+          "evidence": [
+            {
+              "source_id": "r2r/train/13",
+              "instruction_quote": "TURN LEFT AT THE BOTTOM OF THE STAIRS.",
+              "route_key": "r2r/cV4RVeZvu5T/8"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_stair_flight_count",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "8cad5e6ada19bed7bc00ea5dd44f2873a06fcef96034252314cb3165235996f8",
+        "e1835b8fc74523893c3893240921677fe554a70e401135948104b517968c63be"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction names the first flight after a room exit and places a kitchen transition after it.",
+          "action": "Exit the room, descend the first flight, then turn left and continue through the kitchen.",
+          "caveat": "Do not keep descending another flight if the next instructed transition is the left toward the kitchen.",
+          "theme": "stairs",
+          "id": "8cad5e6ada19bed7bc00ea5dd44f2873a06fcef96034252314cb3165235996f8",
+          "evidence": [
+            {
+              "source_id": "r2r/train/15",
+              "instruction_quote": "go straight down the first flight of stairs. Turn left and go through the kitchen.",
+              "route_key": "r2r/cV4RVeZvu5T/8"
+            }
+          ]
+        },
+        {
+          "condition": "When the route specifies two flights down followed by two left turns separated by a short walk.",
+          "action": "Finish descending both flights before making the first left. Walk a short way, then make the second left and continue straight toward the living-room piano.",
+          "caveat": "Do not turn at the intermediate landing or combine the two left turns without moving between them.",
+          "theme": "sequence",
+          "id": "e1835b8fc74523893c3893240921677fe554a70e401135948104b517968c63be",
+          "evidence": [
+            {
+              "source_id": "r2r/train/186",
+              "instruction_quote": "Walk a couple of steps and turn to your left again.",
+              "route_key": "r2r/1pXnuDYAj8r/123"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_stairs_as_landmark",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "ef48e9785cf57e8b08f2e969c172ea17a29e7ed0d3e0986a59e738abcc7a5e6a",
+        "7bf6ff3231be028f8dfe5d0e27c2107261c0a1cf2b622f4f17091fe0616c9617"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction uses the staircase as a landmark to pass before a right-hand door and calls for entering the office.",
+          "action": "Exit the bedroom, turn right, and walk past the staircase at the current level. Select the right-hand door using its position in front of the entryway, then go through it into the office area.",
+          "caveat": "Do not take the stairs or choose a right-hand door before passing them.",
+          "theme": "landmark_order",
+          "id": "ef48e9785cf57e8b08f2e969c172ea17a29e7ed0d3e0986a59e738abcc7a5e6a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/7",
+              "instruction_quote": "Walk past the staircase and to the door on the right in front of an entryway.",
+              "route_key": "r2r/7y3sRwLe3Va/6"
+            }
+          ]
+        },
+        {
+          "condition": "The instruction gives a series of “Go to” clauses naming successive landmarks.",
+          "action": "Visit the stairs, glass doors, light switch, and settee in the stated order, approaching each before moving on to the next.",
+          "caveat": "“Go to” alone does not tell you to descend the stairs, pass through the doors, or operate the switch.",
+          "theme": "landmark_order",
+          "id": "7bf6ff3231be028f8dfe5d0e27c2107261c0a1cf2b622f4f17091fe0616c9617",
+          "evidence": [
+            {
+              "source_id": "r2r/train/28",
+              "instruction_quote": "Go to the stairs\r\nGo to the glass doors\r\nGo to the light switch\r\nGo to the settee.",
+              "route_key": "r2r/EDJbREhghzL/19"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_relative_side_not_turn",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "163e997cd6569ef9443e0e9d9e6cb54eb2492a40d9e97d1755532700c2ef4958",
+        "8ace65a56333405c8233d629b085e0396ceea4a21734a8e1735edc5b483d3544"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction identifies a hallway by its position to the right of a billiards table.",
+          "action": "Identify the hallway by its position to the right of the table and follow it.",
+          "caveat": "The phrase describes the hallway's position relative to the table; it does not call for an immediate right turn regardless of your heading.",
+          "theme": "relative_position",
+          "id": "163e997cd6569ef9443e0e9d9e6cb54eb2492a40d9e97d1755532700c2ef4958",
+          "evidence": [
+            {
+              "source_id": "r2r/train/12",
+              "instruction_quote": "the hallway to the right of the billiards table",
+              "route_key": "r2r/VzqfbhrpDEA/7"
+            }
+          ]
+        },
+        {
+          "condition": "The route starts beside a sink and orders a counter detour before the hallway turns.",
+          "action": "Use the sink on your left to orient yourself, go around the counter into the main room, then take the hallway left and follow the later rightward course.",
+          "caveat": "The sink's side is an initial orientation cue, not a direction to turn at the sink.",
+          "theme": "sequence",
+          "id": "8ace65a56333405c8233d629b085e0396ceea4a21734a8e1735edc5b483d3544",
+          "evidence": [
+            {
+              "source_id": "r2r/train/10",
+              "instruction_quote": "With the sink on your left go around the counter",
+              "route_key": "r2r/VzqfbhrpDEA/7"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_conjunctive_landmarks",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "a491438141c12470a03d6a3e0876b800a488ebc49621f0773812d73a07fece01",
+        "e9c6baf6356919af11b7f4f12be054cc79866f278487b3e6d460e21e037bad8d"
+      ],
+      "source_rules": [
+        {
+          "condition": "When a room is described by multiple features after a turn sequence.",
+          "action": "After the specified turns, use the empty interior, single window, and wood-paneled walls together to check which room the instruction refers to.",
+          "caveat": "A window or paneling alone is not enough, and seeing the room does not establish a stopping position inside it.",
+          "theme": "other",
+          "id": "a491438141c12470a03d6a3e0876b800a488ebc49621f0773812d73a07fece01",
+          "evidence": [
+            {
+              "source_id": "r2r/train/1016",
+              "instruction_quote": "an empty room that contains just one window.  The walls are lined with wood paneling.",
+              "route_key": "r2r/29hnd4uzFmX/645"
+            }
+          ]
+        },
+        {
+          "condition": "When the instruction describes a sink-to-closet segment followed by a room with couches and a glass wall.",
+          "action": "Pass the sink area and enter the closet as directed, then continue into the room identified by couches and a glass wall before exiting to the deck.",
+          "caveat": "Use the couches and glass wall together to identify the intermediate room; neither one alone confirms that you have reached the deck.",
+          "theme": "sequence",
+          "id": "e9c6baf6356919af11b7f4f12be054cc79866f278487b3e6d460e21e037bad8d",
+          "evidence": [
+            {
+              "source_id": "r2r/train/91",
+              "instruction_quote": "Walk into room with couches and a glass wall.",
+              "route_key": "r2r/kEZ7cmS4wCh/71"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_between_passage",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "c3bc3edc530f40d8789cebc5848013f76307fc2585d64f3fb5c30a381e709bf8",
+        "05a664ebe212b365e966daca58be23d685c127ec907b4053d94f9339fb83362c"
+      ],
+      "source_rules": [
+        {
+          "condition": "When the route specifies a left after the laundry-room exit and names the kitchen and dining table as the sides of the passage",
+          "action": "Take the instructed left after leaving the laundry room, then use the passage between the kitchen and the dining table.",
+          "caveat": "Simply passing both landmarks does not satisfy an instruction to walk between them.",
+          "theme": "relative_position",
+          "id": "c3bc3edc530f40d8789cebc5848013f76307fc2585d64f3fb5c30a381e709bf8",
+          "evidence": [
+            {
+              "source_id": "r2r/train/42",
+              "instruction_quote": "walk between the kitchen and dining table.",
+              "route_key": "r2r/Vvot9Ly1tCj/26"
+            }
+          ]
+        },
+        {
+          "condition": "When the described route leads between massage tables and calls for a short straight segment after the exit.",
+          "action": "Turn left, follow the gap between the massage tables, cross the doorway, and proceed briefly straight before turning right.",
+          "caveat": "The right turn comes after crossing the doorway and moving beyond it; 'a little way' does not specify a fixed distance.",
+          "theme": "sequence",
+          "id": "05a664ebe212b365e966daca58be23d685c127ec907b4053d94f9339fb83362c",
+          "evidence": [
+            {
+              "source_id": "r2r/train/21",
+              "instruction_quote": "Go out of the door, and straight just a little way and turn right.",
+              "route_key": "r2r/ur6pFq6Qu1A/12"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_approach_not_traverse",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "7bf6ff3231be028f8dfe5d0e27c2107261c0a1cf2b622f4f17091fe0616c9617",
+        "1103b955b6e3bf7de32d8498df4e2654a88b5b8770f96647ced1716f47a7635f"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction gives a series of “Go to” clauses naming successive landmarks.",
+          "action": "Visit the stairs, glass doors, light switch, and settee in the stated order, approaching each before moving on to the next.",
+          "caveat": "“Go to” alone does not tell you to descend the stairs, pass through the doors, or operate the switch.",
+          "theme": "landmark_order",
+          "id": "7bf6ff3231be028f8dfe5d0e27c2107261c0a1cf2b622f4f17091fe0616c9617",
+          "evidence": [
+            {
+              "source_id": "r2r/train/28",
+              "instruction_quote": "Go to the stairs\r\nGo to the glass doors\r\nGo to the light switch\r\nGo to the settee.",
+              "route_key": "r2r/EDJbREhghzL/19"
+            }
+          ]
+        },
+        {
+          "condition": "The instruction gives only an approach toward an interior wall divider.",
+          "action": "When you can identify the divider inside the house, use it as the heading cue for the approach.",
+          "caveat": "“Towards” does not specify an exact stopping position or say to pass the divider into another room.",
+          "theme": "ambiguity",
+          "id": "1103b955b6e3bf7de32d8498df4e2654a88b5b8770f96647ced1716f47a7635f",
+          "evidence": [
+            {
+              "source_id": "r2r/train/164",
+              "instruction_quote": "Walk towards the wall divider inside the house.",
+              "route_key": "r2r/sT4fr6TAbpF/112"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_distance_scope",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "aa1c3ba3a53ae0d252b98e2cb3147fab970b34887d66fabc932d9e92351e9040",
+        "99d20a4d16a7f617c64168a2b5634ddba8a404c1506ad0fa782cc592f1e2fa6a"
+      ],
+      "source_rules": [
+        {
+          "condition": "A porch route specifies a right, a brief advance, and a left into the house.",
+          "action": "Pass the porch furniture, turn right for the short connecting stretch, then turn left at the entry into the house.",
+          "caveat": "Use the entry to place the left turn rather than converting two paces into a fixed number of movement actions.",
+          "theme": "distance_progress",
+          "id": "aa1c3ba3a53ae0d252b98e2cb3147fab970b34887d66fabc932d9e92351e9040",
+          "evidence": [
+            {
+              "source_id": "r2r/train/88",
+              "instruction_quote": "turn right and walk 2 paces, turn left into house",
+              "route_key": "r2r/5LpN3gDmAk7/70"
+            }
+          ]
+        },
+        {
+          "condition": "When a doorway is followed by a measured advance and an ordered list of landmarks.",
+          "action": "Reach the doorway before making the roughly one-metre advance, then use the named chair, painting, and plastic chair in that order on the way to the faucet.",
+          "caveat": "Apply the distance only to the segment after the doorway, not to the later landmark gaps.",
+          "theme": "distance_progress",
+          "id": "99d20a4d16a7f617c64168a2b5634ddba8a404c1506ad0fa782cc592f1e2fa6a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/224",
+              "instruction_quote": "Go to the doorway\r\nGo forward 1 metre",
+              "route_key": "r2r/sKLMLpTHeUy/147"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_onward_not_return",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "2626a4eb457a46bf3086062976bef3891aecb10d4767e3aa3563e3828248ad1a"
+      ],
+      "source_rules": [
+        {
+          "condition": "When an instruction distinguishes the next open door from the doorway just crossed.",
+          "action": "After crossing the first frame, turn left and select the open doorway that leads onward rather than back through the frame you just crossed.",
+          "caveat": "An open doorway alone is not sufficient; it must be a different opening from the one you used.",
+          "theme": "return_path",
+          "id": "2626a4eb457a46bf3086062976bef3891aecb10d4767e3aa3563e3828248ad1a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/1453",
+              "instruction_quote": "the open door you see that isn't the one you just went through",
+              "route_key": "r2r/gTV8FGcVJC9/910"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_entry_not_visibility",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "88b872ebe8b32da6363c1b2b37f9f93ab53fc35eeed828269a2a6961d8997147"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction asks you to enter a closet beyond the bed and describes empty shelves inside.",
+          "action": "Follow the route around the bed, find the closet on the other side, and move into it. Use the empty shelves to confirm the closet's identity and the opening to check that you have entered.",
+          "caveat": "Shelves visible from the bedroom can identify the destination without showing that you are inside it.",
+          "theme": "room_transition",
+          "id": "88b872ebe8b32da6363c1b2b37f9f93ab53fc35eeed828269a2a6961d8997147",
+          "evidence": [
+            {
+              "source_id": "r2r/train/5",
+              "instruction_quote": "Walk into the closet area on the other side of the bed that has empty shelves inside.",
+              "route_key": "r2r/5LpN3gDmAk7/5"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_endpoint_orientation",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "69326dd4b6f155f261a4fe3baa0dc51e733b49292a709c9a1d75b7c92ee7790a",
+        "439652884784e53c6bf119aab9ec2eb3a5892f9504d30e6800cb2fefc2064025"
+      ],
+      "source_rules": [
+        {
+          "condition": "When the instruction specifies both a porch destination and a final facing direction toward the parking area.",
+          "action": "Cross the door threshold and stop only when you can verify both that you are on the porch and that you are facing the parking area.",
+          "caveat": "A view of the parking area from indoors satisfies neither the porch location nor the full stopping cue.",
+          "theme": "goal_confirmation",
+          "id": "69326dd4b6f155f261a4fe3baa0dc51e733b49292a709c9a1d75b7c92ee7790a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/117",
+              "instruction_quote": "stop on porch facing parking area.",
+              "route_key": "r2r/jh4fc5c5qoQ/88"
+            }
+          ]
+        },
+        {
+          "condition": "The current instruction specifies both a bedroom doorway as the endpoint and the bed as the final facing cue.",
+          "action": "Stop only when you can verify that you are in the bedroom doorway and are facing the bed.",
+          "caveat": "Seeing the bed from the hall or from farther inside the bedroom does not satisfy the doorway requirement.",
+          "theme": "goal_confirmation",
+          "id": "439652884784e53c6bf119aab9ec2eb3a5892f9504d30e6800cb2fefc2064025",
+          "evidence": [
+            {
+              "source_id": "r2r/train/153",
+              "instruction_quote": "stop in the doorway and face the bed",
+              "route_key": "r2r/VzqfbhrpDEA/107"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_separate_turn_events",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "4f0e29be1104443c46ccad3b47de2e5183a71a64e9216b22e80ec21c09488b6a",
+        "a136a4bd994da11b8cafda0df839aad7d979bac6f16cabe6c63371c5aabd31a0"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction ties successive left turns to the foot and far side of a bed before identifying a closet doorway on the right.",
+          "action": "Enter the room, turn left at the foot of the bed, and wait until you reach the far side before making the second left. Then look for the closet doorway on the right.",
+          "caveat": "Do not combine the two left turns at one point or apply the final right-side cue from the room entrance.",
+          "theme": "turns",
+          "id": "4f0e29be1104443c46ccad3b47de2e5183a71a64e9216b22e80ec21c09488b6a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/6",
+              "instruction_quote": "turn left at the foot of the bed, and left again at the far side of the bed",
+              "route_key": "r2r/5LpN3gDmAk7/5"
+            }
+          ]
+        },
+        {
+          "condition": "The route calls for two left turns separated by hallway entry.",
+          "action": "Use the first left to enter the hallway and the second left to proceed along it into the kitchen, then exit through the back door.",
+          "caveat": "Do not combine the two turns before crossing into the hallway.",
+          "theme": "sequence",
+          "id": "a136a4bd994da11b8cafda0df839aad7d979bac6f16cabe6c63371c5aabd31a0",
+          "evidence": [
+            {
+              "source_id": "r2r/train/40",
+              "instruction_quote": "Turn left again and go down the hallway",
+              "route_key": "r2r/Vvot9Ly1tCj/26"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    },
+    {
+      "rule_id": "decision_pass_before_turn",
+      "derivation": "Assistant-curated semantic abstraction of inspected TRAIN rules; not an observed recovery policy.",
+      "source_rule_ids": [
+        "aaaa8168d2b36588e4bd3dc578703b9daf542422b8dcdefb0aff4395471622be",
+        "ef48e9785cf57e8b08f2e969c172ea17a29e7ed0d3e0986a59e738abcc7a5e6a"
+      ],
+      "source_rules": [
+        {
+          "condition": "The instruction places a refrigerator between an initial right turn and a later left turn.",
+          "action": "Turn right, continue until you have passed the refrigerator, then turn left and proceed toward the hallway by the entry and dining area.",
+          "caveat": "Coming alongside the refrigerator is not the same as passing it; do not take an earlier left just because one is available.",
+          "theme": "passed_landmark",
+          "id": "aaaa8168d2b36588e4bd3dc578703b9daf542422b8dcdefb0aff4395471622be",
+          "evidence": [
+            {
+              "source_id": "r2r/train/3",
+              "instruction_quote": "Turn to the right, go past the refrigerator.  Turn left",
+              "route_key": "r2r/7y3sRwLe3Va/4"
+            }
+          ]
+        },
+        {
+          "condition": "The instruction uses the staircase as a landmark to pass before a right-hand door and calls for entering the office.",
+          "action": "Exit the bedroom, turn right, and walk past the staircase at the current level. Select the right-hand door using its position in front of the entryway, then go through it into the office area.",
+          "caveat": "Do not take the stairs or choose a right-hand door before passing them.",
+          "theme": "landmark_order",
+          "id": "ef48e9785cf57e8b08f2e969c172ea17a29e7ed0d3e0986a59e738abcc7a5e6a",
+          "evidence": [
+            {
+              "source_id": "r2r/train/7",
+              "instruction_quote": "Walk past the staircase and to the door on the right in front of an entryway.",
+              "route_key": "r2r/7y3sRwLe3Va/6"
+            }
+          ]
+        }
+      ],
+      "candidate_frequency_is_not_validation": true
+    }
+  ]
+}

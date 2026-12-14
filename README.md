@@ -1,5 +1,9 @@
 # TopoCompass — GPT navigation harness
 
+**2026-12-14 更新：** skill2.0 新增可选的子任务完成复核，参考 Three-Step Nav 的 Look Backward 机制。使用 `--completion-review on|off`，与移动校验独立；默认关闭，保留原 skill2.0 行为。配置、调用开销与证据日志见 [接入说明](docs/COMPLETION_REVIEW.txt)。
+
+**2026-12-10 更新：** R2R、RxR、HM3D-v2、OVON 的推荐经验模式已统一为 `sparse`：首次 GPT 导航决策，以及每次移动失败后的下一次决策，自动本地检索并注入规则；不设每个 episode 的触发次数上限，不增加检索专用 API 轮次。[具体配置与记录说明](docs/SPARSE_EXPERIENCE.md)。
+
 TopoCompass V0 借用 ETP-R1 的在线拓扑图、航点生成和底层连续控制，将高层语义导航与停止决策交给 GPT API。默认模型为 `gpt-6.2-sol`，使用 Responses API 的图像输入与严格 JSON schema。原始 ETP-R1 策略作为对照保留。
 
 本发布目录已于 **2026-12-08** 同步最新的 GT 英语经验库接入、HM3D-v2 和 HM3D-OVON 适配。原始 `gpt_vln/` V0 保持逐文件一致，校验值见 `configs/v0_source_hashes.json`。没有加入先前已舍弃的动态触发 V1。

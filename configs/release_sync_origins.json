@@ -180,7 +180,7 @@
   "benchmarks/run_benchmark.py": {
     "origin": "HM3D-v2 frozen source/run_benchmark.py",
     "source_sha256": "52e9319b63cb3e3f73f2c03335109349fbd9185283e5c5e3bb1ffc4505fa4ed7",
-    "published_sha256": "eaed375812b4b80c6722856cfa9789dfb98fb91fc2baa209d686f7687f2c328f",
+    "published_sha256": "d1ec36b850f3aaef8897e8d98ff8bced829617f3fcfee6e842f4820c8bab1dc0",
     "portability_modified": true,
     "feature_modified": true
   },

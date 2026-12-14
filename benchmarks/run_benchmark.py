@@ -99,7 +99,7 @@ def aggregate(root,benchmark):
  for p in list(root.glob('episodes/*/usage.json'))+list(root.glob('incomplete_attempts/*/episodes/*/usage.json')):
   for k,v in json.loads(p.read_text()).items():usage[k]=usage.get(k,0)+v
  result={'benchmark':benchmark,'completed':len(records),'expected':20,'metrics':metrics,'actual_usage':usage,'accepted_episode_wall_seconds':sum(x['episode_wall_seconds'] for x in records),'updated_unix':time.time(),'complete':len(records)==20}
- result['experience_usage']={key:sum(record.get('experience_usage',{}).get(key,0) for record in records) for key in ['queries','training_queries','episode_queries','cache_hits','returned_characters']}
+ result['experience_usage']={key:sum(record.get('experience_usage',{}).get(key,0) for record in records) for key in ['queries','training_queries','episode_queries','cache_hits','returned_characters','database_searches','automatic_triggers','injected_contexts','injected_rules','injected_rule_characters']}
  result['movement_validation_counts']={state:sum(record.get('movement_validation_counts',{}).get(state,0) for record in records) for state in ['reached','blocked','partial']}
  write(root/'summary.json',result)
  if benchmark=='lhpr' and RUN.name=='lhpr_graphfix20_20261206':
@@ -119,7 +119,7 @@ def wait_for_resources(root):
   time.sleep(15)
 
 def main():
- ap=argparse.ArgumentParser();ap.add_argument('--benchmark',choices=['ovon','lhpr','hm3d_v2'],required=True);ap.add_argument('--smoke',action='store_true');ap.add_argument('--limit',type=int);ap.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'));ap.add_argument('--movement-validation',choices=['on','off']);ap.add_argument('--experience-mode',choices=['off','legacy','on_demand']);args=ap.parse_args();benchmark=args.benchmark;config=load_config(args.harness_config,None if args.movement_validation is None else args.movement_validation=='on',args.experience_mode)
+ ap=argparse.ArgumentParser();ap.add_argument('--benchmark',choices=['ovon','lhpr','hm3d_v2'],required=True);ap.add_argument('--smoke',action='store_true');ap.add_argument('--limit',type=int);ap.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'));ap.add_argument('--movement-validation',choices=['on','off']);ap.add_argument('--experience-mode',choices=['off','legacy','on_demand','sparse']);args=ap.parse_args();benchmark=args.benchmark;config=load_config(args.harness_config,None if args.movement_validation is None else args.movement_validation=='on',args.experience_mode)
  root=RUN/('smoke_'+benchmark if args.smoke else benchmark);root.mkdir(parents=True,exist_ok=True);GPU4_LOCK.parent.mkdir(parents=True,exist_ok=True);lock=GPU4_LOCK.open('a');fcntl.flock(lock,fcntl.LOCK_EX)
  if not args.smoke:freeze_protocol(root,benchmark,config,RUN/(benchmark+'_subset.json'))
  cases=json.loads((RUN/(benchmark+'_subset.json')).read_text())['cases'];started=time.monotonic();backend=None

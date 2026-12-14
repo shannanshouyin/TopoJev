@@ -6,18 +6,28 @@ from common import PROJECT, sha, write
 from evaluation import CONFIG as EVALUATION_CONFIG
 
 DEFAULTS = {'movement_validation': False, 'experience_mode': 'off', 'library_root': None,
-            'arrival_tolerance_m': .35, 'minimum_progress_m': .03, 'stall_steps': 3}
+            'arrival_tolerance_m': .35, 'minimum_progress_m': .03, 'stall_steps': 3, 'skill_mode': 'off',
+            'completion_review': False}
 
 
-def load_config(path=None, movement_validation=None, experience_mode=None):
+def load_config(path=None, movement_validation=None, experience_mode=None, completion_review=None):
     supplied = json.loads(Path(path).read_text()) if path else {}
     if not isinstance(supplied, dict) or set(supplied) - set(DEFAULTS):
         raise ValueError('Unknown harness configuration keys')
     config = dict(DEFAULTS, **supplied)
     if movement_validation is not None:config['movement_validation']=movement_validation
     if experience_mode is not None:config['experience_mode']=experience_mode
-    if type(config['movement_validation']) is not bool or config['experience_mode'] not in ('off', 'legacy', 'on_demand'):
+    if completion_review is not None:config['completion_review']=completion_review
+    if type(config['completion_review']) is not bool:
+        raise ValueError('completion_review must be a boolean')
+    if config['completion_review'] and config['skill_mode'] != 'structured':
+        raise ValueError('Completion review requires skill_mode=structured')
+    if type(config['movement_validation']) is not bool or config['experience_mode'] not in ('off', 'legacy', 'on_demand', 'sparse'):
         raise ValueError('Invalid feature mode')
+    if config['skill_mode'] not in ('off', 'full', 'structured'):
+        raise ValueError('Invalid skill mode')
+    if config['skill_mode'] != 'off' and config['experience_mode'] != 'off':
+        raise ValueError('This skill ablation must disable GT experience')
     for key in ('arrival_tolerance_m', 'minimum_progress_m'):
         if type(config[key]) not in (float, int) or not math.isfinite(config[key]) or not 0 < config[key] <= 1:
             raise ValueError('Invalid movement threshold: ' + key)
@@ -47,8 +57,20 @@ def freeze_protocol(root, benchmark, config, subset_path, extra=None):
     protocol = {'revision': 'measured-motion-scoped-memory-v1', 'benchmark': benchmark,
                 'config': config, 'subset_sha256': sha(subset_path), 'sources': sources,
                 'evaluation': EVALUATION_CONFIG, 'library': library}
+    if config.get('skill_mode', 'off') != 'off':
+        if benchmark not in ('r2r', 'rxr'):
+            raise ValueError('Instruction skill supports R2R/RxR only')
+        if config['skill_mode'] == 'structured':
+            from task_representation import manifest
+            protocol['skill'] = manifest()
+        else:
+            from skill_guidance import bundle
+            _, protocol['skill'] = bundle(source.parent/'skills/vln-instruction-guidance')
     if extra is not None:
         protocol['task_protocol'] = extra
+    if config.get('completion_review', False):
+        from completion_review import manifest
+        protocol['completion_review'] = manifest()
     path = Path(root) / 'harness_protocol.json'
     if path.exists():
         if json.loads(path.read_text()) != protocol:

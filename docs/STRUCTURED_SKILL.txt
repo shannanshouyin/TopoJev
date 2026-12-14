@@ -1,0 +1,58 @@
+skill2.0 — Structured skill representation — 2026-12-13
+
+Configuration: skill_mode=structured, experience_mode=off. Movement validation
+remains an independent switch. Runtime skill_mode=structured identifies skill2.0.
+The requested same-100 R2R evaluations use independent output roots and GPUs.
+
+Representation changes
+1. Segment the current instruction into literal clause spans with stable IDs.
+   Preserve the full original instruction. Sentence/then boundaries are textual
+   aids, not inferred semantic completion or a guaranteed atomic decomposition.
+2. Bind at most two conditional skill contracts to the current clause and, for
+   ordered transitions, adjacent clauses. Contract fields are condition,
+   completion_evidence, avoid and exact related clause IDs. All objects/directions
+   come from the current instruction; no training scene examples are retrieved.
+3. Carry active_clause_id, progress_assessments and goal_assessment across requests.
+   The model reports updates alongside its normal move/inspect/stop action in the
+   same response. No additional planning/verification API round trip is added.
+4. Persist evidence references to observed panoramas, returned inspections and
+   measured execution receipts. Unknown references and satisfied clauses supported
+   only by execution receipts are rejected atomically; the legal navigation action
+   can still proceed. Invalid state is logged and prior state is retained. No extra
+   paid correction request is introduced for invalid task-state updates.
+5. Semantic progress remains a MODEL ASSESSMENT. Code checks references, not image
+   truth. reached/partial does not automatically advance or block clause progress.
+   The model may revise previous progress and move the active clause backwards.
+6. Goal status is instruction-endpoint assessment, not scorer success. It does not
+   itself issue/forbid STOP. Native action legality, budgets and scoring remain.
+
+Skill delivery
+A short invariant instruction plus the per-decision task_representation object
+replaces full injection of all 18 rules. Candidate selection uses literal clause
+patterns and deterministic specificity ordering, not a new learned classifier.
+No-match returns zero contracts; task memory still works. A candidate is never
+claimed to prove its semantic condition. Clause selection is from the preceding
+accepted model assessment; current observation can revise it in the next response.
+The full instruction is always available so state errors are recoverable.
+
+Logs
+context_*.json: task_representation supplied to the model.
+task_state_updates.jsonl: accepted/rejected state updates with evidence IDs.
+task_state.json: current persistent task state.
+api/*.json: catalog rule count plus actual skill_active_rule_ids for that request.
+skill_manifest.json: fixed prompt and representation-code hashes.
+
+Compatibility
+Off/full/sparse historical deployments remain untouched. Structured mode changes
+the model JSON schema to action, node_id, task_state; host execution still reads
+only action/node_id. Schema acceptance is checked using the first actual evaluation requests. New output
+roots are required; old experiments must never resume under this deployment.
+R2R/RxR entrypoints support the new mode. Clause patterns are English; non-English
+instructions retain literal state tracking but English contract matching is not
+claimed effective. ObjectNav is excluded. No original GT-library rebuild is claimed.
+
+Checks performed
+Two focused CPU checks in Python 3.7: atomic evidence validation/revisable progress,
+and actual shared choose+planner request construction with mocked HTTP across two
+decisions. These are local implementation checks; evaluation results are logged
+separately in each run directory.

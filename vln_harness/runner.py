@@ -67,7 +67,10 @@ class ComparisonTrainer(RLTrainer):
                 record={'episode_id':str(episode_id),'benchmark':self.args.benchmark,
                         'metrics':self.stat_eps[episode_id], 'episode_wall_seconds':time.monotonic()-started,
                         'usage':dict(self.planner.usage), 'harness_config':self.args.features,
-                        'experience_usage':dict(self.planner.experience.stats)}
+                        'experience_usage':dict(self.planner.experience.stats),
+                        'skill':self.planner.skill_manifest}
+                if self.planner.completion_review is not None:
+                    record['completion_review_stats']=dict(self.planner.completion_review.stats)
                 history=json.loads((self.output/'episodes'/str(episode_id)/'execution_history.json').read_text())
                 record['movement_validation_counts']={state:sum(row.get('execution_status')==state for row in history) for state in ['reached','blocked','partial']}
                 self.episode_records[str(episode_id)]=record
@@ -195,10 +198,12 @@ def main():
     parser.add_argument('--output',required=True)
     parser.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'))
     parser.add_argument('--movement-validation',choices=['on','off'])
-    parser.add_argument('--experience-mode',choices=['off','legacy','on_demand'])
+    parser.add_argument('--experience-mode',choices=['off','legacy','on_demand','sparse'])
+    parser.add_argument('--completion-review',choices=['on','off'],help='Optional skill2.0 subtask completion review; default off')
     parser.add_argument('--check-only',action='store_true',help='Validate configuration/data/resources; no GPU or API')
     args=parser.parse_args()
-    args.features=load_config(args.harness_config, None if args.movement_validation is None else args.movement_validation=='on', args.experience_mode)
+    args.features=load_config(args.harness_config, None if args.movement_validation is None else args.movement_validation=='on', args.experience_mode,
+                             None if args.completion_review is None else args.completion_review=='on')
     output=Path(args.output).resolve();output.mkdir(parents=True,exist_ok=True)
     import fcntl
     lock=(output/'worker.lock').open('a')

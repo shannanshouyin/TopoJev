@@ -1,0 +1,33 @@
+{
+  "source_rules_scanned": 54271,
+  "source_theme_counts": {
+    "goal_confirmation": 24589,
+    "passed_landmark": 2183,
+    "room_transition": 4927,
+    "turns": 2901,
+    "landmark_order": 6563,
+    "sequence": 5334,
+    "relative_position": 2650,
+    "stairs": 3147,
+    "ambiguity": 667,
+    "distance_progress": 272,
+    "other": 2,
+    "return_path": 1036
+  },
+  "curated_rules": 18,
+  "inspected_anchor_rules_used": 30,
+  "anchor_source_instructions": 30,
+  "source_rules_not_used_as_anchors": 54241,
+  "coverage_note": "All source records were structurally scanned; semantic abstraction uses the listed inspected anchors. This is a selective rule library, not a claim of complete semantic compression of every source rule.",
+  "excluded_content": [
+    "scene-specific objects/colors/routes",
+    "unconditional left/right instructions",
+    "unconditional STOP",
+    "GT success labels for retrieval",
+    "invented collision recovery"
+  ],
+  "semantic_review": "The agent inspected representative source text and authored general abstractions; regex/keyword matches were not accepted as proof of support.",
+  "no_api_requests": true,
+  "no_navigation_runs": true,
+  "no_eval_inputs_in_build": true
+}

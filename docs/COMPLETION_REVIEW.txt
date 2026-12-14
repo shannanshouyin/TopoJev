@@ -1,0 +1,121 @@
+Optional subtask completion review for skill2.0 — 2026-12-14
+
+Purpose
+Review proposed subtask completion against visual history before accepting task
+progress. The base skill2.0 representation, clause segmentation, 18 contracts and
+at-most-two active constraints are retained. Completion review and movement
+validation have independent switches. Supported tasks: R2R and RxR.
+
+Method reference
+Three-Step Nav: A Hierarchical Global-Local Planner for Zero-Shot
+Vision-and-Language Navigation, Zheng, Ge and Itti, AISTATS 2026.
+Paper: https://proceedings.mlr.press/v300/zheng26b.html
+Code: https://github.com/ZoeyZheng0/ThreeStepNav
+Inspected revision: 9fde5e1b049382765a3a59c558100bf6c4e1799d
+Relevant upstream files: vlnce_baselines/common/base_il_trainer_llm.py and
+vlnce_baselines/common/navigator/decision_agent.py.
+
+This is an independently implemented adaptation of the Look Backward completion
+review mechanism, not a full reproduction of Three-Step Nav. No upstream source
+or prompts are copied. It does not import LangChain, change the waypoint/controller
+stack, add an instruction decomposition call, or generate training experience.
+The upstream four-way recovery agent is represented here by a review verdict plus
+feedback to the EXISTING navigator, which chooses its own legal move/inspect/stop.
+
+Configuration
+JSON: "completion_review": true or false. Default: false.
+CLI: --completion-review on|off overrides JSON, like --movement-validation on|off.
+Requires skill_mode=structured and experience_mode=off. It is unsupported for
+ObjectNav, which has no corresponding route-clause representation in this mode.
+
+Existing configurations (review remains off):
+  configs/harness_ablation/structured_skill_only.json
+  configs/harness_ablation/structured_skill_movement.json
+New configurations (review on):
+  configs/harness_ablation/structured_skill_review.json
+  configs/harness_ablation/structured_skill_review_movement.json
+
+Example from the release repository, in the existing rsi environment:
+  bash scripts/run_vln_features.sh --benchmark r2r --gpu 5 \
+    --subset configs/subsets/harnessvln_r2r_rand100_ids.json \
+    --output /path/to/NEW/run \
+    --harness-config configs/harness_ablation/structured_skill_review.json
+
+Use --completion-review off to disable review while retaining skill2.0.
+Use --movement-validation on or off independently. Use --benchmark rxr with the
+appropriate RxR subset for RxR. These commands launch paid evaluation only when
+explicitly run; implementation checks use mocked responses.
+
+Trigger and execution order
+1. Keep the base navigation schema: action, node_id, task_state. Check action
+   legality and task-state references locally BEFORE spending a review request.
+2. Review new pending/uncertain -> satisfied claims, any forward active-clause
+   jump (including one without explicit completion updates), newly supported
+   endpoint claims, and every model-requested STOP. Several claims in one
+   navigation response share one review call. Repeating an already satisfied
+   status with new references does not by itself trigger another review.
+3. Supply the original instruction, retained state, proposed claims, current
+   panorama, active-subtask start panorama, cited visual evidence and one recent
+   intermediate panorama. At most eight distinct image files are supplied. The
+   latest eight allowlisted execution receipts provide motion context. Image IDs,
+   capture steps and poses distinguish current views, historical views and source
+   views of frontiers. Missing images are not invented. No scoring GT, goal
+   distance, success label or training-library data enters this reviewer.
+4. Each claim receives accept/reject/uncertain plus evidence IDs and a short
+   observed-evidence or missing-evidence description. Acceptance must cite at
+   least one supplied image. All claims must pass before the proposed state is
+   committed. An accepted VLM verdict is not ground-truth verification.
+5. If a claim is rejected or uncertain, retain the ENTIRE previous task state,
+   do not execute the proposed action, and ask the existing navigator for a new
+   legal action with the review feedback. No automatic physical recovery command
+   or arbitrary next-subtask advance is substituted. Inspection remains bounded
+   by the existing two-inspection limit.
+6. At most two review calls and two feedback replans are permitted in one
+   high-level decision. Repeated unsupported proposals beyond these bounds raise
+   OperationalError with the state retained; they do not silently pass the gate.
+   The existing runner preserves completed episodes and stops on this operational
+   error. Malformed review output also fails closed. The existing API transport
+   retry behavior is retained for transient HTTP/network failures.
+
+STOP semantics and evaluation limits
+A STOP at the current node is reviewed using current endpoint evidence. A STOP
+at another visited node also supplies its actual stored panorama, when available;
+approval concerns that intended endpoint, not a claim that return motion already
+succeeded. The existing native controller still attempts the return and STOP.
+Budget/no-frontier forced STOP occurs outside the GPT decision loop and is NOT
+reviewed, exactly as before. The original scorer, 3 m success threshold, movement
+controller and action budget remain unchanged. This module is not a post-arrival
+STOP verifier and does not make a simulator success determination.
+
+Logging and cost accounting
+  completion_review_manifest.json: method provenance, code/prompt hashes, limits.
+  completion_review_contexts/*.json: exact reviewer context and supplied image paths.
+  completion_reviews.jsonl: proposed updates, verdicts/errors, API request indices.
+  completion_review_feedback.jsonl: retained state and feedback for replanning.
+  completion_review_stats.json: review/accept/reject/uncertain/error/replan counts.
+  api/*.json: request_kind=navigation or completion_review, original response/usage.
+  usage_by_kind.json: requests, tokens, failures and API time by request purpose.
+  summary.json: total actual_usage plus usage_by_kind and completion_review_stats,
+                including archived incomplete attempts where applicable.
+
+Feedback-triggered navigation replans are counted under navigation API usage and
+separately in the replan counter. They must be included when evaluating the total
+cost of enabling review. Review-on can cost more even though most ordinary moves
+do not trigger a reviewer. No throughput or navigation-gain claim has been tested.
+
+Compatibility and version preservation
+The original task_representation.py and old skill2.0 configs remain unchanged.
+With review disabled, navigation instructions, schemas, image inputs and state
+commit behavior remain those of skill2.0; only request-purpose logging is added.
+The completed skill2.0 deployment and output directories are not modified.
+The new module is deployed separately. Always use a fresh output directory when
+changing code or switches; protocol hashes reject mixed-protocol resume.
+Task state persists within an episode and is logged to disk. This is not a new
+mid-episode simulator checkpoint/resume implementation.
+
+Validation
+Offline Python 3.7 tests exercise the real choose -> planner -> mocked HTTP path,
+accepted and rejected proposals, forward-jump bypass prevention, historical STOP
+evidence, forged review IDs, bounded replanning, configuration/resume isolation,
+baseline prompt/schema compatibility and accounting of archived attempt costs.
+No paid API probe or navigation experiment is required by these tests.

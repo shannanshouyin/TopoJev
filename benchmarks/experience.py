@@ -1,6 +1,7 @@
 """Training priors and episode execution facts have separate, read-only query scopes."""
 import copy
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -34,7 +35,9 @@ class ExperienceStore:
         self.root, self.library = Path(root), library
         self.receipts, self.cache = [], {}
         self.stats = {'queries': 0, 'training_queries': 0, 'episode_queries': 0,
-                      'cache_hits': 0, 'returned_characters': 0}
+                      'cache_hits': 0, 'returned_characters': 0, 'database_searches': 0,
+                      'automatic_triggers': 0, 'injected_contexts': 0, 'injected_rules': 0,
+                      'injected_rule_characters': 0}
 
     def record(self, feedback, step):
         # Allowlist prevents accidental scoring GT entering episode memory.
@@ -47,13 +50,14 @@ class ExperienceStore:
         self.receipts.append(record)
         append(self.root / 'episode_execution_memory.jsonl', record)
 
-    def query(self, request, step):
+    def query(self, request, step, max_chars=4200):
         scope, query, limit = request['scope'], request['query'].strip(), request['limit']
-        key = (scope, query.lower(), limit, len(self.receipts) if scope == 'episode_memory' else 0)
+        key = (scope, query.lower(), limit, max_chars, len(self.receipts) if scope == 'episode_memory' else 0)
         hit = key in self.cache
         if not hit:
             if scope == 'training_prior':
-                records = self.library.search(query, k=limit, max_chars=4200)
+                records = self.library.search(query, k=limit, max_chars=max_chars)
+                self.stats['database_searches'] += 1
             else:
                 words = set(re.findall(r'[a-z0-9_]+', query.lower()))
                 scored = [(len(words & set(re.findall(r'[a-z0-9_]+', json.dumps(r).lower()))), i, r)
@@ -62,7 +66,7 @@ class ExperienceStore:
             bounded, size = [], 0
             for record in records:
                 cost = len(json.dumps(record))
-                if size + cost <= 4200:
+                if size + cost <= max_chars:
                     bounded.append(record); size += cost
             self.cache[key] = bounded
         result = {'scope': scope, 'query': query, 'records': copy.deepcopy(self.cache[key]),
@@ -87,6 +91,36 @@ class FeaturePlanner(Planner):
             library = Library(Path(config['library_root']))
         self.experience = ExperienceStore(output, library)
         self.legacy_rules = None
+        self.arrival_tolerance = config['arrival_tolerance_m']
+        self._training_contexts = {}
+        self.skill_manifest = None
+        self.task_representation = None
+        self.completion_review = None
+        if config.get('completion_review', False) and config.get('skill_mode') != 'structured':
+            raise ValueError('Completion review requires structured skill')
+        if config.get('skill_mode', 'off') == 'full':
+            if benchmark not in ('r2r', 'rxr') or self.mode != 'off':
+                raise ValueError('Skill ablation requires VLN and GT experience off')
+            from skill_guidance import bundle
+            prompt, self.skill_manifest = bundle(Path(__file__).resolve().parent.parent/'skills/vln-instruction-guidance')
+            self.instructions += prompt
+            write(self.output/'skill_manifest.json', self.skill_manifest)
+            (self.output/'skill_prompt.txt').write_text(prompt)
+        if config.get('skill_mode', 'off') == 'structured':
+            if benchmark not in ('r2r', 'rxr') or self.mode != 'off':
+                raise ValueError('Structured skill requires VLN with GT retrieval off')
+            from task_representation import TaskRepresentation, TASK_SCHEMA, PROMPT, manifest
+            self.task_representation = TaskRepresentation(self.output)
+            self.schema = TASK_SCHEMA
+            self.instructions += PROMPT
+            self.skill_manifest = manifest()
+            write(self.output/'skill_manifest.json', self.skill_manifest)
+            (self.output/'skill_prompt.txt').write_text(PROMPT)
+            if config.get('completion_review', False):
+                from completion_review import CompletionReview, NAVIGATION_PROMPT, manifest as review_manifest
+                self.completion_review = CompletionReview(self.task_representation, self)
+                self.instructions += NAVIGATION_PROMPT
+                write(self.output/'completion_review_manifest.json', review_manifest())
         if config['movement_validation']:
             self.instructions += ('\nMovement receipts report measured execution, not task success. '
                                   'A blocked/partial route was aborted; use the new observation to reconsider. '
@@ -105,7 +139,57 @@ class FeaturePlanner(Planner):
             if benchmark in ('r2r','rxr'):
                 self.instructions += '\nThe training library is English. Formulate training_prior queries in English using relevant route conditions; follow the original full instruction in its own language.'
 
+    def training_context(self, snapshot, step):
+        """First decision and EACH failed move. No GPT round trip or episode trigger cap."""
+        if self.mode != 'sparse':
+            return None
+        if step in self._training_contexts:
+            return self._training_contexts[step]
+        trigger = 'first_navigation_decision' if not self._training_contexts else None
+        feedback = snapshot.get('last_feedback') or {}
+        failure_basis = None
+        if trigger is None:
+            if feedback.get('action') == 'move':
+                status = feedback.get('execution_status')
+                if status in ('blocked', 'partial'):
+                    failure_basis = 'validated_execution_' + status
+                elif status is None:
+                    # Keep experience independent from the movement-controller switch.
+                    residual = feedback.get('target_residual_m')
+                    if (isinstance(residual, (int, float)) and not isinstance(residual, bool)
+                            and math.isfinite(residual) and residual > self.arrival_tolerance):
+                        failure_basis = 'unchecked_controller_target_residual'
+            elif feedback.get('action') == 'stop' and any(
+                    leg.get('status') in ('blocked', 'partial') for leg in feedback.get('legs', [])):
+                failure_basis = 'failed_return_to_stop_node'
+            if failure_basis is not None:
+                trigger = 'movement_failure'
+        result = None
+        if trigger is not None:
+            # Preserve instruction-only lexical retrieval; repeated queries reuse local cache.
+            result = self.experience.query({'scope': 'training_prior', 'query': snapshot['instruction'],
+                                            'limit': 2}, step, max_chars=1200)
+            result.update(trigger=trigger, failure_basis=failure_basis)
+            rule_ids = [record['id'] for record in result['records']]
+            characters = sum(len(json.dumps(record)) for record in result['records'])
+            stats = self.experience.stats
+            stats['automatic_triggers'] += 1
+            stats['injected_contexts'] += int(bool(rule_ids))
+            stats['injected_rules'] += len(rule_ids)
+            stats['injected_rule_characters'] += characters
+            append(self.output / 'experience_injections.jsonl', {
+                'step': step, 'trigger': trigger, 'failure_basis': failure_basis,
+                'rule_ids': rule_ids, 'rule_characters': characters,
+                'rules_available': bool(rule_ids), 'extra_GPT_requests': 0})
+            write(self.output / 'experience_usage.json', stats)
+        self._training_contexts[step] = result
+        return result
+
     def validate_decision(self, decision):
+        if self.task_representation is not None:
+            if not isinstance(decision, dict) or set(decision) != {'action', 'node_id', 'task_state'}:
+                raise OperationalError('Invalid task-state action schema')
+            return Planner.validate_decision(self, {key: decision[key] for key in ('action', 'node_id')})
         if self.mode != 'on_demand':
             return super().validate_decision(decision)
         if not isinstance(decision, dict) or set(decision) != {'action', 'node_id', 'memory_request'}:

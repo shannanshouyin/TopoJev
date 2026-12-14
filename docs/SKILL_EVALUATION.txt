@@ -1,0 +1,30 @@
+R2R/RxR skill evaluation — full-context mode, 2026-12-13
+
+Two controlled arms use the same native R2R Rand100 ID list, unchanged start poses,
+checkpoint, seed, 3 m scoring, model gpt-6.2-sol and navigation budgets.
+Arm skill_only: movement_validation=false, experience_mode=off, skill_mode=full.
+Arm skill_movement: movement_validation=true, experience_mode=off, skill_mode=full.
+
+Runtime: all 18 conditional rules (including limitations and evidence requirements)
+from the four skill reference files are appended to the existing system instruction
+on EACH navigation API request. No recall or extra skill-reading round trip. This
+is a full-context skill ablation, not the progressive reference-loading variant
+described in the reusable SKILL.md. The model selects applicability within its
+ordinary navigation decision. Original action/node_id schema remains unchanged.
+Rule availability is verified; individual rule use or causal influence is not
+observable from the two-field action response and must not be claimed from loading.
+Old TRAIN SQLite/JSONL retrieval is disabled in both arms. Provenance is not injected.
+Prompt text is saved per episode as skill_prompt.txt; skill_manifest.json contains
+rule IDs and file/prompt hashes; API logs include skill_prompt_sha256 and rule count.
+Protocol snapshots freeze skill content as well as code and task assets.
+Native source and prior completed evaluations are unchanged.
+
+Validation: two CPU integration/config tests passed in Python 3.7, including the
+actual HTTP payload construction with mocked transport, 18-rule availability,
+unchanged schema, no GT library loading/query and no extra request. No paid smoke
+probe. First actual episode requests validate gateway acceptance in each arm.
+
+Deployed code: /data/pjk/benchmarks/harness_skill_20261213
+Run wrappers accept --harness-config configs/harness_ablation/skill_only.json or
+skill_movement.json, --experience-mode off and the corresponding movement switch.
+GPU placement may differ; task settings remain frozen. Use fresh output roots.

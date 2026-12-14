@@ -20,9 +20,19 @@ class Planner:
   if not isinstance(decision,dict) or set(decision)!=set(['action','node_id']) or decision['action'] not in ['move','stop','inspect'] or not isinstance(decision['node_id'],str):raise OperationalError('Invalid action schema')
  def decide(self,step,messages):
   payload={'model':'gpt-6.2-sol','instructions':self.instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'navigation_action','strict':True,'schema':getattr(self,'schema',SCHEMA)}}}
+  return self._request_json(step,payload,self.validate_decision,'navigation')
+ def review_completion(self,step,messages,instructions,schema,validator):
+  payload={'model':'gpt-6.2-sol','instructions':instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'completion_review','strict':True,'schema':schema}}}
+  return self._request_json(step,payload,validator,'completion_review')
+ def _request_json(self,step,payload,validator,request_kind):
   failures=0
   while True:
-   self.seq+=1;self.usage['requests']+=1;start=time.monotonic();record={'step':step,'request_index':self.seq,'started_unix':time.time(),'model_requested':'gpt-6.2-sol'}
+   before=dict(self.usage)
+   self.seq+=1;self.usage['requests']+=1;start=time.monotonic();record={'step':step,'request_index':self.seq,'started_unix':time.time(),'model_requested':'gpt-6.2-sol','request_kind':request_kind}
+   if request_kind=='navigation' and getattr(self, 'skill_manifest', None):
+    record['skill_prompt_sha256']=self.skill_manifest['prompt_sha256'];record['skill_rule_count']=self.skill_manifest['rule_count']
+   if request_kind=='navigation' and getattr(self, 'task_representation', None) is not None:
+    record['skill_active_rule_ids']=[x['id'] for x in (self.task_representation.last_context or {}).get('bound_constraints',[])]
    append(self.output/'request_journal.jsonl',record);retry=False
    try:
     response=self.session.post(self.base+'/responses',headers={'Authorization':'Bearer '+self.key},json=payload,timeout=(15,180));record['http_status']=response.status_code
@@ -38,7 +48,7 @@ class Planner:
     if data.get('model')!='gpt-6.2-sol':raise OperationalError('Model routing mismatch')
     if data.get('status')!='completed':raise OperationalError('Incomplete API response')
     answer=''.join(c.get('text','') for o in data.get('output',[]) for c in o.get('content',[]) if c.get('type')=='output_text');decision=json.loads(answer)
-    self.validate_decision(decision)
+    validator(decision)
     return decision
    except (requests.RequestException,OperationalError,ValueError) as e:
     record['error']=str(e).replace(self.key,'[REDACTED]');self.usage['failed_requests']+=1
@@ -48,4 +58,8 @@ class Planner:
     failures+=1
    finally:
     record['elapsed_seconds']=time.monotonic()-start;self.usage['api_seconds']+=record['elapsed_seconds'];write(self.output/'api'/('%05d.json'%self.seq),record);write(self.output/'usage.json',self.usage)
+    if not hasattr(self,'usage_by_kind'):self.usage_by_kind={}
+    subtotal=self.usage_by_kind.setdefault(request_kind,{k:0 for k in self.usage})
+    for k in self.usage:subtotal[k]+=self.usage[k]-before[k]
+    write(self.output/'usage_by_kind.json',self.usage_by_kind)
    write(self.output/'network_wait.json',{'step':step,'failures':failures,'retry_seconds':min(300,30*failures)});time.sleep(min(300,30*failures))

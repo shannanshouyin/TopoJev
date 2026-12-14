@@ -1,5 +1,13 @@
 # R2R / RxR: shared movement validation and on-demand experience
 
+**2026-12-10 default update:** feature launchers now select `experience_mode=sparse`.
+The framework supplies training rules before the first GPT navigation decision and
+before the next GPT decision after **every failed movement**, with no per-episode
+trigger cap or cooldown. This is local retrieval/injection in the existing request,
+not a model-generated `recall` call. See [SPARSE_EXPERIENCE.md](SPARSE_EXPERIENCE.md).
+The `on_demand` sections below describe the retained historical model-led mode.
+
+
 The new `vln_harness` entrypoint shares ObjectNav's `benchmarks/movement.py`,
 `experience.py`, `decision.py`, `graph.py`, and `harness_config.py` implementations.
 The original nine-file `gpt_vln/` V0 package, previous GT workers and frozen results
@@ -9,7 +17,7 @@ paused R2R failure-set evaluation.
 ## Independent switches
 
 Both ObjectNav and VLN accept `--movement-validation on|off` and
-`--experience-mode off|legacy|on_demand`. CLI choices override the JSON config.
+`--experience-mode off|legacy|on_demand|sparse`. CLI choices override the JSON config.
 Without config/CLI overrides both features default off. The supplied feature
 launchers use `configs/harness_features.json`, which enables both. Four explicit
 ablation configs are under `configs/harness_ablation/`:
@@ -18,8 +26,8 @@ ablation configs are under `configs/harness_ablation/`:
 |---|---|---|
 | `off.json` | off | off |
 | `movement_only.json` | on | off |
-| `experience_only.json` | off | on demand |
-| `both.json` | on | on demand |
+| `experience_only.json` | off | first decision + each failed movement |
+| `both.json` | on | first decision + each failed movement |
 
 The shared on-demand tool has separate `training_prior` and `episode_memory`
 scopes, up to two recall calls per decision, up to three records per query, and a
@@ -82,12 +90,12 @@ bash scripts/run_vln_features.sh --benchmark r2r \
 # New experiment: enable both; --subset is optional.
 bash scripts/run_vln_features.sh --benchmark r2r --gpu 4 \
   --output /data/pjk/benchmarks/runs/r2r_features_NEW \
-  --movement-validation on --experience-mode on_demand
+  --movement-validation on --experience-mode sparse
 
 # Same mechanisms on RxR; en-US aligns the language selection with HarnessVLN.
 bash scripts/run_vln_features.sh --benchmark rxr --languages en-US --gpu 4 \
   --output /data/pjk/benchmarks/runs/rxr_features_NEW \
-  --movement-validation on --experience-mode on_demand
+  --movement-validation on --experience-mode sparse
 ```
 
 A subset file may be a JSON list of episode-ID strings or

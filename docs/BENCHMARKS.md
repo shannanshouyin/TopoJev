@@ -8,7 +8,7 @@ retains LHPR branches for provenance; LHPR is not launched by these commands.
 
 HM3D-v2 and OVON now support opt-in measured movement and scoped experience
 retrieval; see [HARNESS_FEATURES.md](HARNESS_FEATURES.md). Defaults remain no
-movement guard and no experience. Select `legacy` or `on_demand` explicitly and
+movement guard and no experience. Select `sparse` (first decision and each failed movement), `legacy`, or historical `on_demand` explicitly and
 record the configuration when labeling new GT-augmented experiments. R2R/RxR
 use the same optional tools via [their separate entrypoint](VLN_HARNESS_FEATURES.md).
 
