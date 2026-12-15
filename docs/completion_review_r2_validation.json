@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "revision": 2,
+  "offline_tests_passed": 48,
+  "paid_api_calls": 0,
+  "changed_files": {
+    "benchmarks/completion_review.py": "06ec4a5af923913a35be167e6b405136ec92ca3b44f4e1535ca57d8500c9bc6d",
+    "benchmarks/decision.py": "a70dcf301e387e8e3884e4f886cecabb74ee06ad087874b9f884da10cee5395d",
+    "benchmarks/tests/test_completion_review.py": "8ffda9c2faa987e89b250658a3e7fb773f69d70db563d2aa8ff011a35f802853",
+    "vln_harness/runner.py": "5ff79bfacecc34b46f154feb6598620be4c556293a6006915f4a13ab2bb585eb",
+    "vln_harness/protocol.py": "e058d642ab2a99d1ff311815a81265050b7718920c94df1f71729e02292f60ad",
+    "docs/COMPLETION_REVIEW.txt": "f873d8759fb36c88a0cdb63797642809afb9ef055e36e7eac957e11d0ee01618",
+    "README.md": "710795e69ea78f217744aba3c0576e9864eac76207ef5ada4051135d36c3b8be"
+  }
+}

@@ -69,6 +69,7 @@ class ComparisonTrainer(RLTrainer):
                         'usage':dict(self.planner.usage), 'harness_config':self.args.features,
                         'experience_usage':dict(self.planner.experience.stats),
                         'skill':self.planner.skill_manifest}
+                record['termination_reason']=json.loads((self.output/'episodes'/str(episode_id)/'status.json').read_text())['termination_reason']
                 if self.planner.completion_review is not None:
                     record['completion_review_stats']=dict(self.planner.completion_review.stats)
                 history=json.loads((self.output/'episodes'/str(episode_id)/'execution_history.json').read_text())
@@ -136,6 +137,7 @@ class ComparisonTrainer(RLTrainer):
                 reason='navigation_budget' if step==self.max_len-1 else 'no_frontier'
             else:
                 decision=self.choose(episode_id,step,memory,snapshot,panorama)
+            reason=decision.get('termination_reason',reason)
             target=decision['node_id']
             tryout=self.config.IL.tryout and not self.config.TASK_CONFIG.SIMULATOR.HABITAT_SIM_V0.ALLOW_SLIDING
             if decision['action']=='stop':

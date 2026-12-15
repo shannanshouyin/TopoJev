@@ -102,6 +102,10 @@ def aggregate_results(output, ids):
     if any(str(record['episode_id']) not in ids for record in records):raise ValueError('Unexpected result ID')
     metrics={key:sum(record['metrics'][key] for record in records)/len(records)
              for key in records[0]['metrics']} if records else {}
+    termination_counts={}
+    for record in records:
+        reason=record.get('termination_reason','historical_unspecified')
+        termination_counts[reason]=termination_counts.get(reason,0)+1
     usage={}; experience={}
     # Also include archived partial attempts; do not double-count result.json usage.
     paths=list(output.glob('episodes/*/usage.json'))+list(output.glob('incomplete_attempts/**/usage.json'))
@@ -110,7 +114,7 @@ def aggregate_results(output, ids):
     for record in records:
         for key,value in record.get('experience_usage',{}).items():experience[key]=experience.get(key,0)+value
     result={'completed':len(records),'expected':len(ids),'complete':len(records)==len(ids),'metrics':metrics,
-            'actual_usage':usage,'experience_usage':experience,
+            'actual_usage':usage,'experience_usage':experience,'termination_counts':termination_counts,
             'accepted_episode_wall_seconds':sum(record['episode_wall_seconds'] for record in records),
             'movement_validation_counts':{state:sum(record.get('movement_validation_counts',{}).get(state,0) for record in records) for state in ['reached','blocked','partial']}}
     by_kind = {}

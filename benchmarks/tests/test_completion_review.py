@@ -149,22 +149,80 @@ class ReviewTests(unittest.TestCase):
         self.assertTrue(any('intended_stop_location' in i['roles'] for i in ctx['images']))
 
     def test_fabricated_review_evidence_is_rejected_and_counted(self):
-        p=self.planner([action(state('c1',[completed()])),self.verdict(ref='obs:999')])
+        p=self.planner([action(state('c1',[completed()]))]+[self.verdict(ref='obs:999') for _ in range(3)])
         with self.assertRaises(OperationalError):self.run_choose(p)
         self.assertEqual(p.task_representation.active,'c0')
         self.assertEqual(p.task_representation.state,{})
-        self.assertEqual(p.usage_by_kind['completion_review']['failed_requests'],1)
+        self.assertEqual(p.usage_by_kind['completion_review']['failed_requests'],3)
         self.assertFalse((self.episode/'decisions.jsonl').exists())
 
-    def test_review_loop_is_bounded_without_unreviewed_action(self):
+    def test_review_budget_keeps_progress_and_allows_legal_move(self):
         proposal=action(state('c1',[completed()]))
         p=self.planner([proposal,self.verdict('uncertain'),proposal,self.verdict('uncertain'),proposal])
-        with self.assertRaisesRegex(OperationalError,'budget exhausted'):self.run_choose(p)
+        result=self.run_choose(p)
+        self.assertEqual(result['action'],'move')
+        self.assertEqual(result['task_state'],state())
+        self.assertEqual(p.completion_review.stats['budget_recovery_actions'],1)
         self.assertEqual(len(self.calls),5)
         self.assertEqual(p.completion_review.stats['reviews'],2)
         self.assertEqual(p.completion_review.stats['budget_exhausted'],1)
         self.assertEqual(p.task_representation.active,'c0')
-        self.assertFalse((self.episode/'decisions.jsonl').exists())
+        self.assertTrue((self.episode/'decisions.jsonl').exists())
+        self.assertEqual(p.task_representation.state,{})
+
+    def test_budget_stop_terminates_current_without_accepting_remote_goal(self):
+        proposal=action(state('c2',goal='supported',goal_refs=['obs:0']),kind='stop',node='old')
+        p=self.planner([proposal,self.verdict('uncertain'),proposal,self.verdict('reject'),proposal])
+        result=self.run_choose(p)
+        self.assertEqual((result['action'],result['node_id']),('stop','0'))
+        self.assertEqual(result['termination_reason'],'completion_review_budget')
+        self.assertEqual(p.task_representation.active,'c0')
+        self.assertEqual(p.task_representation.goal['status'],'unconfirmed')
+        self.assertEqual(p.completion_review.stats['budget_terminations'],1)
+        self.assertEqual(len(self.calls),5)
+
+    def test_invalid_progress_budget_recovers_without_review_api(self):
+        bad=action(state('c1',[completed(ref='missing')]))
+        p=self.planner([bad,bad,bad])
+        result=self.run_choose(p)
+        self.assertEqual(result['action'],'move')
+        self.assertEqual(result['task_state'],state())
+        self.assertEqual(p.completion_review.stats['reviews'],0)
+        self.assertEqual(len(self.calls),3)
+
+    def test_budget_resets_on_next_observation(self):
+        proposal=action(state('c1',[completed()]))
+        p=self.planner([proposal,self.verdict('uncertain'),proposal,self.verdict('uncertain'),proposal,
+            action(state('c1',[completed(ref='obs:1')])),self.verdict()])
+        self.run_choose(p)
+        self.snapshot['decision_step']=1
+        self.run_choose(p)
+        self.assertEqual(p.task_representation.active,'c1')
+        self.assertEqual(p.completion_review.stats['reviews'],3)
+
+    def test_budget_inspect_retains_state_then_returns_legal_move(self):
+        proposal=action(state('c1',[completed()]))
+        self.snapshot['legal_inspect_ids']=['g1']
+        self.memory.inspect=lambda node: ({'kind':'visited','created_step':0},[])
+        p=self.planner([proposal,self.verdict('uncertain'),proposal,self.verdict('uncertain'),
+                       action(state('c1',[completed()]),kind='inspect'),proposal])
+        result=self.run_choose(p)
+        self.assertEqual(result['action'],'move')
+        self.assertEqual(p.task_representation.active,'c0')
+        self.assertEqual(p.completion_review.stats['reviews'],2)
+        self.assertEqual(len(self.calls),6)
+        self.assertEqual(p.completion_review.stats['budget_recovery_actions'],2)
+
+    def test_budget_preserves_previously_accepted_state_exactly(self):
+        proposal=action(state('c1',[completed()]))
+        p=self.planner([proposal,self.verdict(),action(state('c2',[completed('c1','obs:1')])),
+            self.verdict('reject'),action(state('c2')),self.verdict('uncertain'),action(state('c2'))])
+        self.run_choose(p)
+        old=copy.deepcopy((p.task_representation.state,p.task_representation.goal))
+        self.snapshot['decision_step']=1
+        self.run_choose(p)
+        self.assertEqual(p.task_representation.active,'c1')
+        self.assertEqual((p.task_representation.state,p.task_representation.goal),old)
 
     def test_bad_progress_does_not_spend_review_calls(self):
         bad=action(state('c1',[completed(ref='missing')]))

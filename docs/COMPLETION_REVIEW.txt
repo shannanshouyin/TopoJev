@@ -1,4 +1,4 @@
-Optional subtask completion review for skill2.0 — 2026-12-14
+Optional subtask completion review for skill2.0 — revision 2, 2026-12-15
 
 Purpose
 Review proposed subtask completion against visual history before accepting task
@@ -71,11 +71,19 @@ Trigger and execution order
    or arbitrary next-subtask advance is substituted. Inspection remains bounded
    by the existing two-inspection limit.
 6. At most two review calls and two feedback replans are permitted in one
-   high-level decision. Repeated unsupported proposals beyond these bounds raise
-   OperationalError with the state retained; they do not silently pass the gate.
-   The existing runner preserves completed episodes and stops on this operational
-   error. Malformed review output also fails closed. The existing API transport
-   retry behavior is retained for transient HTTP/network failures.
+   high-level decision. After exhaustion, freeze ALL prior progress and goal
+   assessments. A legal move/inspect may execute without its proposed state update;
+   it remains subject to native legality, inspect limits and optional movement
+   validation. This is action recovery, not accepted completion. No additional
+   review call is made until a new navigation step/observation resets the budget.
+   A repeated STOP after exhaustion terminates at the CURRENT node, with reason
+   completion_review_budget; it never returns to the unapproved historical stop
+   target. The episode is scored at its actual final pose and stays in the normal
+   denominator; it is not automatically marked successful or omitted. The next
+   episode continues. This is a bounded termination, not reviewer-approved STOP.
+   Invalid state proposals use the same bounded recovery after two corrections.
+   API transport/model/schema failures remain operational errors; they are not
+   converted into navigation failures or silently ignored.
 
 STOP semantics and evaluation limits
 A STOP at the current node is reviewed using current endpoint evidence. A STOP
@@ -95,6 +103,9 @@ Logging and cost accounting
   completion_review_stats.json: review/accept/reject/uncertain/error/replan counts.
   api/*.json: request_kind=navigation or completion_review, original response/usage.
   usage_by_kind.json: requests, tokens, failures and API time by request purpose.
+  Budget recovery is recorded in completion_reviews.jsonl, feedback and decisions.
+  Stats include budget_recovery_actions and budget_terminations. Episode results
+  include termination_reason; summary termination_counts distinguishes forced ends.
   summary.json: total actual_usage plus usage_by_kind and completion_review_stats,
                 including archived incomplete attempts where applicable.
 
@@ -119,3 +130,10 @@ accepted and rejected proposals, forward-jump bypass prevention, historical STOP
 evidence, forged review IDs, bounded replanning, configuration/resume isolation,
 baseline prompt/schema compatibility and accounting of archived attempt costs.
 No paid API probe or navigation experiment is required by these tests.
+
+Revision 2 preservation
+The navigation/review prompts, skill2.0 representation, scoring and call limits are
+unchanged. Only budget-exhaustion handling and explicit termination accounting
+change. Old deployment/results remain frozen. Use a new protocol/output directory.
+Previously completed episodes can be reused only with explicit provenance and
+verification that none encountered the changed budget-exhaustion branch.

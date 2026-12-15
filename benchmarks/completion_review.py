@@ -62,13 +62,14 @@ REVIEW_SCHEMA = {
 
 
 def manifest():
-    return {'name': 'three-step-subtask-completion-review', 'revision': 1,
+    return {'name': 'three-step-subtask-completion-review', 'revision': 2,
             'base_skill': 'skill2.0', 'upstream': UPSTREAM, 'upstream_commit': UPSTREAM_COMMIT,
             'adaptation': 'Independent Look Backward completion gate; not the full upstream planner',
             'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'prompt_sha256': hashlib.sha256(REVIEW_PROMPT.encode()).hexdigest(),
             'max_images': MAX_IMAGES, 'max_reviews_per_decision': MAX_REVIEWS_PER_DECISION,
             'max_replans_per_decision': MAX_REPLANS_PER_DECISION,
+            'budget_policy': 'retain_state_allow_legal_move_inspect_else_terminate_current',
             'evidence_semantics': 'VLM assessment of supplied images, not ground-truth verification'}
 
 
@@ -113,7 +114,8 @@ class CompletionReview:
         self.frames, self.starts = {}, {}
         self.feedback = None
         self.stats = {'reviews': 0, 'accepted': 0, 'rejected': 0, 'uncertain': 0,
-                      'replans': 0, 'invalid_proposals': 0, 'budget_exhausted': 0, 'errors': 0}
+                      'replans': 0, 'invalid_proposals': 0, 'budget_exhausted': 0, 'errors': 0,
+                      'budget_recovery_actions': 0, 'budget_terminations': 0}
 
     def observe(self, snapshot, panorama, memory):
         self.snapshot = snapshot
@@ -244,20 +246,52 @@ class CompletionReview:
         if seen != expected:
             raise OperationalError('Review omitted completion claims')
 
-    def reject(self, step, reason, assessments=None):
+    def reject(self, step, reason, assessments=None, decision=None):
         self.feedback = {'step': step, 'accepted': False, 'reason': reason,
                          'retained_active_clause_id': self.rep.active, 'assessments': assessments or []}
         append(self.root/'completion_review_feedback.jsonl', self.feedback)
-        if self.replans >= MAX_REPLANS_PER_DECISION:self.exhausted(step)
+        if self.replans >= MAX_REPLANS_PER_DECISION:return self.exhausted(step, decision)
         self.replans += 1;self.stats['replans'] += 1
         write(self.root/'completion_review_stats.json', self.stats)
         return False
 
-    def exhausted(self, step):
+    def exhausted(self, step, decision):
+        """Bounded episode-local recovery, without accepting proposed progress."""
+        original = json.loads(json.dumps(decision))
+        action, target = decision['action'], decision['node_id']
+        if target not in self.snapshot.get('legal_' + action + '_ids', []):
+            raise OperationalError('Illegal recovery action')
+        if action == 'stop':
+            current = self.snapshot['current_node_id']
+            if current not in self.snapshot['legal_stop_ids']:
+                raise OperationalError('No legal current-node budget termination')
+            decision['node_id'] = current
+            decision['termination_reason'] = 'completion_review_budget'
+            self.stats['budget_terminations'] += 1
+            resolution = 'terminate_current_without_completion_acceptance'
+        elif action in ('move', 'inspect'):
+            self.stats['budget_recovery_actions'] += 1
+            resolution = 'execute_legal_action_without_progress_update'
+        else:
+            raise OperationalError('Unsupported recovery action')
+        # Freeze all state, including previously accepted goal evidence. Do not
+        # call rep.commit: even timestamps/evidence of prior assessments stay intact.
+        decision['task_state'] = {
+            'active_clause_id': self.rep.active, 'clause_updates': [],
+            'goal_status': self.rep.goal['status'],
+            'goal_evidence_refs': list(self.rep.goal['evidence_refs'])}
+        decision['completion_review_resolution'] = resolution
         self.stats['budget_exhausted'] += 1
+        self.feedback = {'step': step, 'accepted': False,
+            'reason': 'Review budget exhausted; prior progress retained.',
+            'retained_active_clause_id': self.rep.active, 'resolution': resolution,
+            'assessments': (self.feedback or {}).get('assessments', [])}
+        append(self.root/'completion_review_feedback.jsonl', self.feedback)
+        append(self.root/'completion_reviews.jsonl', {
+            'step': step, 'accepted': False, 'event': 'review_budget_exhausted',
+            'proposal': original, 'dispatched_decision': decision, 'resolution': resolution})
         write(self.root/'completion_review_stats.json', self.stats)
-        append(self.root/'completion_reviews.jsonl', {'step':step,'accepted':False,'error':'review_budget_exhausted'})
-        raise OperationalError('Completion review budget exhausted; no unreviewed action dispatched')
+        return True
 
     def commit(self, decision, step, memory):
         try:
@@ -265,10 +299,10 @@ class CompletionReview:
         except (ValueError, TypeError, KeyError) as exc:
             self.stats['invalid_proposals'] += 1
             append(self.root/'completion_reviews.jsonl', {'step':step,'accepted':False,'error':str(exc),'proposal':decision})
-            return self.reject(step, 'Invalid progress update: ' + str(exc))
+            return self.reject(step, 'Invalid progress update: ' + str(exc), decision=decision)
         claims = self.claims(decision)
         if claims:
-            if self.reviews >= MAX_REVIEWS_PER_DECISION:self.exhausted(step)
+            if self.reviews >= MAX_REVIEWS_PER_DECISION:return self.exhausted(step, decision)
             context, images = self.build_context(decision, claims, memory)
             self.reviews += 1;self.stats['reviews'] += 1
             write(self.root/'completion_review_stats.json', self.stats)
@@ -298,7 +332,7 @@ class CompletionReview:
                 'accepted':accepted,'assessments':verdict['assessments']})
             write(self.root/'completion_review_stats.json', self.stats)
             if not accepted:
-                return self.reject(step, 'Completion not established; retain state and choose a recovery action.', verdict['assessments'])
+                return self.reject(step, 'Completion not established; retain state and choose a recovery action.', verdict['assessments'], decision=decision)
             self.feedback = None
         previous_active = self.rep.active
         if not self.rep.commit(decision['task_state'], step):

@@ -1,5 +1,9 @@
 # TopoCompass — GPT navigation harness
 
+**代码结构与新设备迁移：** [模块原理、消融配置、环境/数据准备及启动命令](docs/ARCHITECTURE_AND_MIGRATION.md)。最新版共享 API 客户端已修复多消息 JSON 拼接，并加入有限格式重试；导航与复核逻辑保持不变。
+
+**2026-12-15 修复：** 进度复核达到调用上限后保留原任务状态，允许合法移动/观察继续；反复 STOP 则在当前位置结束该 episode 并记录 `completion_review_budget`，不再因此中断整批评测。原 skill2.0、复核开关与调用上限不变。详见 [复核说明](docs/COMPLETION_REVIEW.txt)。
+
 **2026-12-14 更新：** skill2.0 新增可选的子任务完成复核，参考 Three-Step Nav 的 Look Backward 机制。使用 `--completion-review on|off`，与移动校验独立；默认关闭，保留原 skill2.0 行为。配置、调用开销与证据日志见 [接入说明](docs/COMPLETION_REVIEW.txt)。
 
 **2026-12-10 更新：** R2R、RxR、HM3D-v2、OVON 的推荐经验模式已统一为 `sparse`：首次 GPT 导航决策，以及每次移动失败后的下一次决策，自动本地检索并注入规则；不设每个 episode 的触发次数上限，不增加检索专用 API 轮次。[具体配置与记录说明](docs/SPARSE_EXPERIENCE.md)。

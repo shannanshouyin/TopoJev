@@ -40,6 +40,7 @@ def choose(planner,memory,snapshot,panorama,step):
     messages.append({'role':'user','content':[{'type':'input_text','text':json.dumps({'completion_review':reviewer.feedback,'instruction':'The proposed action was NOT executed. Keep the retained task state and choose a legal action using this feedback.'})}]})
     continue
   elif representation is not None:representation.commit(decision.get('task_state'),step)
+  action,target=decision['action'],decision['node_id']
   append(memory.root/'decisions.jsonl',{'step':step,'decision':decision})
   if action!='inspect':return decision
   inspections+=1;record,images=memory.inspect(target);paths.extend(images)

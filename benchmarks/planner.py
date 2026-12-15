@@ -7,6 +7,36 @@ CONSTANTS={n.targets[0].id:ast.literal_eval(n.value) for n in source.body if isi
 SCHEMA=CONSTANTS['SCHEMA']
 def image_content(path):return {'type':'input_image','image_url':'data:image/jpeg;base64,'+base64.b64encode(Path(path).read_bytes()).decode()}
 class OperationalError(RuntimeError):pass
+class ResponseFormatError(OperationalError):pass
+MAX_FORMAT_ATTEMPTS = 3
+
+def parse_response_json(data, validator):
+ """Select one final message; concatenate text parts only within that message."""
+ output=data.get('output')
+ if not isinstance(output,list):raise ResponseFormatError('Missing response output list')
+ messages=[item for item in output if isinstance(item,dict)
+           and item.get('type','message')=='message'
+           and item.get('role','assistant')=='assistant']
+ finals=[item for item in messages if item.get('phase')=='final_answer']
+ selected=finals or [item for item in messages if item.get('phase') is None]
+ if not selected:raise ResponseFormatError('No final or unphased assistant message')
+ decisions=[]
+ for item in selected:
+  content=item.get('content')
+  if not isinstance(content,list):raise ResponseFormatError('Invalid message content')
+  parts=[part.get('text') for part in content if isinstance(part,dict) and part.get('type')=='output_text']
+  if not parts or any(not isinstance(part,str) for part in parts):raise ResponseFormatError('Missing message output text')
+  try:
+   decision=json.loads(''.join(parts))
+   validator(decision)
+  except (ValueError,TypeError,KeyError,OperationalError) as exc:
+   raise ResponseFormatError('Invalid final JSON: '+str(exc))
+  decisions.append(decision)
+ if any(decision!=decisions[0] for decision in decisions[1:]):
+  raise ResponseFormatError('Conflicting final JSON messages')
+ return decisions[0], {'selected_phase':'final_answer' if finals else 'unphased',
+     'selected_messages':len(selected),'duplicate_messages':len(selected)-1,
+     'ignored_messages':len(messages)-len(selected)}
 class Planner:
  def __init__(self,benchmark,output):
   settings=(PROJECT/'api.txt').read_text();self.key=re.search(r'sk-[A-Za-z0-9_-]+',settings).group();self.base=re.search(r'base_url\s*=\s*"([^"]+)"',settings).group(1).rstrip('/');self.session=requests.Session();self.output=Path(output);self.seq=0
@@ -25,7 +55,7 @@ class Planner:
   payload={'model':'gpt-6.2-sol','instructions':instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'completion_review','strict':True,'schema':schema}}}
   return self._request_json(step,payload,validator,'completion_review')
  def _request_json(self,step,payload,validator,request_kind):
-  failures=0
+  failures=0;format_failures=0
   while True:
    before=dict(self.usage)
    self.seq+=1;self.usage['requests']+=1;start=time.monotonic();record={'step':step,'request_index':self.seq,'started_unix':time.time(),'model_requested':'gpt-6.2-sol','request_kind':request_kind}
@@ -33,27 +63,32 @@ class Planner:
     record['skill_prompt_sha256']=self.skill_manifest['prompt_sha256'];record['skill_rule_count']=self.skill_manifest['rule_count']
    if request_kind=='navigation' and getattr(self, 'task_representation', None) is not None:
     record['skill_active_rule_ids']=[x['id'] for x in (self.task_representation.last_context or {}).get('bound_constraints',[])]
-   append(self.output/'request_journal.jsonl',record);retry=False
+   append(self.output/'request_journal.jsonl',record);retry=False;retry_delay=None
    try:
     response=self.session.post(self.base+'/responses',headers={'Authorization':'Bearer '+self.key},json=payload,timeout=(15,180));record['http_status']=response.status_code
     try:data=response.json()
-    except ValueError:data={}
+    except ValueError:
+     if response.ok:raise ResponseFormatError('HTTP response body is not JSON')
+     data={}
     if not response.ok:
-     record['provider_error']=data.get('error');retry=response.status_code in [408,425,429] or response.status_code>=500
+     record['provider_error']=data.get('error') if isinstance(data,dict) else None;retry=response.status_code in [408,425,429] or response.status_code>=500
      raise OperationalError('HTTP '+str(response.status_code))
+    if not isinstance(data,dict):raise ResponseFormatError('HTTP response JSON must be an object')
     record['response']=data;u=data.get('usage') or {}
     for k in ['input_tokens','output_tokens','total_tokens']:self.usage[k]+=u.get(k,0)
     self.usage['cached_input_tokens']+=u.get('input_tokens_details',{}).get('cached_tokens',0);self.usage['reasoning_tokens']+=u.get('output_tokens_details',{}).get('reasoning_tokens',0)
     if not u:self.usage['requests_without_usage']+=1
     if data.get('model')!='gpt-6.2-sol':raise OperationalError('Model routing mismatch')
-    if data.get('status')!='completed':raise OperationalError('Incomplete API response')
-    answer=''.join(c.get('text','') for o in data.get('output',[]) for c in o.get('content',[]) if c.get('type')=='output_text');decision=json.loads(answer)
-    validator(decision)
+    if data.get('status')!='completed':raise ResponseFormatError('Incomplete API response')
+    decision,record['response_parsing']=parse_response_json(data,validator)
     return decision
    except (requests.RequestException,OperationalError,ValueError) as e:
     record['error']=str(e).replace(self.key,'[REDACTED]');self.usage['failed_requests']+=1
     if 'response' not in record:self.usage['requests_without_usage']+=1
     if isinstance(e,requests.RequestException):retry=True
+    if isinstance(e,ResponseFormatError):
+     format_failures+=1;retry=format_failures<MAX_FORMAT_ATTEMPTS;retry_delay=2**(format_failures-1)
+     record.update(error_kind='response_format',format_failure_count=format_failures,will_retry=retry)
     if not retry:raise OperationalError(record['error'])
     failures+=1
    finally:
@@ -62,4 +97,6 @@ class Planner:
     subtotal=self.usage_by_kind.setdefault(request_kind,{k:0 for k in self.usage})
     for k in self.usage:subtotal[k]+=self.usage[k]-before[k]
     write(self.output/'usage_by_kind.json',self.usage_by_kind)
-   write(self.output/'network_wait.json',{'step':step,'failures':failures,'retry_seconds':min(300,30*failures)});time.sleep(min(300,30*failures))
+   delay=retry_delay if retry_delay is not None else min(300,30*failures)
+   wait_file='response_format_wait.json' if retry_delay is not None else 'network_wait.json'
+   write(self.output/wait_file,{'step':step,'failures':format_failures if retry_delay is not None else failures,'retry_seconds':delay});time.sleep(delay)
