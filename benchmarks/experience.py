@@ -109,7 +109,11 @@ class FeaturePlanner(Planner):
         if config.get('skill_mode', 'off') == 'structured':
             if benchmark not in ('r2r', 'rxr') or self.mode != 'off':
                 raise ValueError('Structured skill requires VLN with GT retrieval off')
-            from task_representation import TaskRepresentation, TASK_SCHEMA, PROMPT, manifest
+            from task_representation import TASK_SCHEMA
+            if config.get('skill_version') == '2.1':
+                from skill21 import TaskRepresentation, PROMPT, manifest
+            else:
+                from task_representation import TaskRepresentation, PROMPT, manifest
             self.task_representation = TaskRepresentation(self.output)
             self.schema = TASK_SCHEMA
             self.instructions += PROMPT
@@ -120,11 +124,14 @@ class FeaturePlanner(Planner):
                 from completion_review import CompletionReview, NAVIGATION_PROMPT, manifest as review_manifest
                 self.completion_review = CompletionReview(self.task_representation, self)
                 self.instructions += NAVIGATION_PROMPT
-                write(self.output/'completion_review_manifest.json', review_manifest())
+                write(self.output/'completion_review_manifest.json', review_manifest(self.skill_manifest['display_name']))
         if config['movement_validation']:
             self.instructions += ('\nMovement receipts report measured execution, not task success. '
                                   'A blocked/partial route was aborted; use the new observation to reconsider. '
                                   'Suppressed move IDs are temporarily illegal from this approach.')
+            if config.get('mv_version') == '2.0':
+                from movement_v2 import PROMPT as movement_prompt
+                self.instructions += movement_prompt
         if self.mode == 'on_demand':
             self.schema = RECALL_SCHEMA
             self.instructions = self.instructions.replace('Return one JSON action: inspect, move, or stop, together with an existing node_id.', 'Return one JSON action. Physical actions require an existing node_id; recall uses an empty node_id.')

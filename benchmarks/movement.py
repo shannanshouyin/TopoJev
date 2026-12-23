@@ -10,7 +10,11 @@ def point(value):
     return value.copy()
 
 
-def move_checked(sim, destination, config):
+def move_checked(sim, destination, config, *, predicted=False, source=None, prior_contact=False):
+    trace = None
+    if config.get('mv_version') == '2.0':
+        from movement_v2 import MotionTrace
+        trace = MotionTrace(sim)
     destination = point(destination)
     before = point(sim.position())
     start_steps, start_distance = sim.steps, sim.distance
@@ -38,6 +42,8 @@ def move_checked(sim, destination, config):
                 reason = 'primitive_budget_or_environment_done'
                 break
             after = point(sim.position())
+            if trace is not None and action == 'move_forward':
+                trace.forward(old, after)
             residual = float(np.linalg.norm(after - destination))
             if residual <= tolerance:
                 break
@@ -52,10 +58,13 @@ def move_checked(sim, destination, config):
         status, reason = 'reached', 'within_position_tolerance'
     elif sim.steps >= sim.budget:
         reason = 'primitive_budget_exhausted'
-    return {'status': status, 'reason': reason, 'target_position': destination.tolist(),
+    leg = {'status': status, 'reason': reason, 'target_position': destination.tolist(),
             'position_before': before.tolist(), 'position_after': after.tolist(),
             'target_residual_m': residual, 'low_level_steps': sim.steps - start_steps,
             'traveled_distance_m': sim.distance - start_distance}
+    if trace is not None:
+        trace.finish(sim, leg, config, predicted, source, prior_contact)
+    return leg
 
 
 def execute_checked(sim, graph, node, decision, config):
@@ -74,7 +83,10 @@ def execute_checked(sim, graph, node, decision, config):
             route = [(target, destination)]
     receipts, predecessor, status, reason = [], node, 'reached', 'route_completed'
     for vp, goal in route:
-        receipt = move_checked(sim, goal, config)
+        predicted = vp is None and action == 'move'
+        receipt = move_checked(sim, goal, config, predicted=predicted,
+                               source=graph.node_pos[front] if predicted else None,
+                               prior_contact=any(r.get('collision_count') for r in receipts))
         receipt['route_node_id'] = vp
         receipts.append(receipt)
         if receipt['status'] != 'reached':
@@ -90,13 +102,17 @@ def execute_checked(sim, graph, node, decision, config):
             declared = bool(sim.stop_stage())
             if not declared:
                 status, reason = 'partial', 'stop_not_executed_budget_or_environment_done'
-    return {'action': action, 'target_node_id': target, 'target_position_snapshot': destination.tolist(),
+    result = {'action': action, 'target_node_id': target, 'target_position_snapshot': destination.tolist(),
             'position_before': before.tolist(), 'position_after': point(sim.position()).tolist(),
             'target_residual_m': float(np.linalg.norm(point(sim.position()) - destination)),
             'low_level_steps': sim.steps - old_steps, 'traveled_distance_m': sim.distance - old_distance,
             'subtask_stop_declared': declared, 'graph_predecessor': predecessor,
             'execution_status': status, 'execution_reason': reason, 'legs': receipts,
             'interpretation': 'Physical execution only; reached does not imply task success.'}
+    if config.get('mv_version') == '2.0':
+        from movement_v2 import enrich
+        enrich(result, config)
+    return result
 
 
 class FailedMoves:
@@ -121,3 +137,19 @@ class FailedMoves:
         return [key for key, dest in graph.ghost_aug_pos.items() if any(
             np.linalg.norm(r['destination'] - dest) < .5 and np.linalg.norm(r['origin'] - position) < .75
             and (r['attempts'] >= 2 or step - r['last_step'] <= 3) for r in self.records)]
+
+
+def recovery_for(config):
+    if config.get('mv_version') == '2.0':
+        from movement_v2 import Recovery
+        return Recovery()
+    return FailedMoves()
+
+
+def filter_moves(recovery, graph, position, step, snapshot):
+    if isinstance(recovery, FailedMoves):
+        suppressed = recovery.suppressed(graph, position, step)
+    else:
+        suppressed = recovery.filter(graph, position, step, snapshot)
+    snapshot['suppressed_move_ids'] = suppressed
+    snapshot['legal_move_ids'] = [key for key in snapshot['legal_move_ids'] if key not in suppressed]

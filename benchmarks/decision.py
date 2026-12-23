@@ -11,7 +11,13 @@ def choose(planner,memory,snapshot,panorama,step):
  reviewer=getattr(planner,'completion_review',None)
  representation_index=None
  if representation is not None:
-  representation.observe(snapshot,memory.history)
+  if hasattr(representation, 'canonical_update'):
+   record=memory.records[snapshot['current_node_id']]
+   if str(record['panorama']) != str(panorama):
+    raise ValueError('Panorama does not match current capture')
+   representation.observe(snapshot,memory.history,record['views'])
+  else:
+   representation.observe(snapshot,memory.history)
   representation_index=len(messages[0]['content'])
   messages[0]['content'].append({'type':'input_text','text':''})
  if reviewer is not None:reviewer.observe(snapshot,panorama,memory)
@@ -44,7 +50,7 @@ def choose(planner,memory,snapshot,panorama,step):
   append(memory.root/'decisions.jsonl',{'step':step,'decision':decision})
   if action!='inspect':return decision
   inspections+=1;record,images=memory.inspect(target);paths.extend(images)
-  if representation is not None:representation.inspected(target,step)
+  if representation is not None and images:representation.inspected(target,step)
   if reviewer is not None:reviewer.inspected(target,step,record,images)
   messages.append({'role':'user','content':[{'type':'input_text','text':json.dumps({'inspected_node':record,'remaining_inspections':2-inspections},default=lambda v:np.asarray(v).tolist())}]+[image_content(p) for p in images]})
 

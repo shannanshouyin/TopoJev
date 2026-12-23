@@ -25,7 +25,7 @@ from gpt_vln.runner import prepare_clip
 from experience import FeaturePlanner
 from decision import choose as shared_choose
 from graph import ValidatedGraphMap
-from movement import FailedMoves
+from movement import recovery_for, filter_moves
 from harness_config import load_config,freeze_protocol
 from common import PROJECT,sha
 from .environment import ValidatedVLNEnv
@@ -92,7 +92,7 @@ class ComparisonTrainer(RLTrainer):
         memory=Memory(self.output/'episodes'/episode_id)
         memory.root.mkdir(parents=True,exist_ok=True)
         self.planner=FeaturePlanner(self.args.benchmark,memory.root,self.args.features)
-        failed_moves=FailedMoves()
+        failed_moves=recovery_for(self.args.features)
         graph=(ValidatedGraphMap if self.args.features['movement_validation'] else BoundGraphMap)(False,self.config.IL.loc_noise,self.config.MODEL.merge_ghost,0)
         self.gmaps=[graph]
         previous=None
@@ -125,9 +125,7 @@ class ComparisonTrainer(RLTrainer):
                 for view in record.get('views',[])+record.get('evidence',[]):
                     view['horizontal_fov']=self.config.TASK_CONFIG.SIMULATOR.RGB_SENSOR.HFOV
             if self.args.features['movement_validation']:
-                suppressed=failed_moves.suppressed(graph,np.asarray(position),step)
-                snapshot['suppressed_move_ids']=suppressed
-                snapshot['legal_move_ids']=[key for key in snapshot['legal_move_ids'] if key not in suppressed]
+                filter_moves(failed_moves,graph,np.asarray(position),step,snapshot)
             if self.args.features['experience_mode']=='on_demand':
                 snapshot['memory_tools']={'scopes':['training_prior','episode_memory'],'max_recalls':2,
                                           'episode_receipts':len(self.planner.experience.receipts)}
@@ -199,13 +197,14 @@ def main():
     parser.add_argument('--languages',nargs='+',help='RxR language filter; omitted retains native ETP configuration')
     parser.add_argument('--output',required=True)
     parser.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'))
+    parser.add_argument('--mv-version', choices=['1.0','2.0'], help='Version of enabled movement validation')
     parser.add_argument('--movement-validation',choices=['on','off'])
     parser.add_argument('--experience-mode',choices=['off','legacy','on_demand','sparse'])
-    parser.add_argument('--completion-review',choices=['on','off'],help='Optional skill2.0 subtask completion review; default off')
+    parser.add_argument('--completion-review',choices=['on','off'],help='Optional structured skill subtask completion review; default off')
     parser.add_argument('--check-only',action='store_true',help='Validate configuration/data/resources; no GPU or API')
     args=parser.parse_args()
     args.features=load_config(args.harness_config, None if args.movement_validation is None else args.movement_validation=='on', args.experience_mode,
-                             None if args.completion_review is None else args.completion_review=='on')
+                             None if args.completion_review is None else args.completion_review=='on', args.mv_version)
     output=Path(args.output).resolve();output.mkdir(parents=True,exist_ok=True)
     import fcntl
     lock=(output/'worker.lock').open('a')

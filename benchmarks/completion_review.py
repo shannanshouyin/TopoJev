@@ -61,9 +61,9 @@ REVIEW_SCHEMA = {
     'required': ['assessments']}
 
 
-def manifest():
+def manifest(base_skill='skill2.0'):
     return {'name': 'three-step-subtask-completion-review', 'revision': 2,
-            'base_skill': 'skill2.0', 'upstream': UPSTREAM, 'upstream_commit': UPSTREAM_COMMIT,
+            'base_skill': base_skill, 'upstream': UPSTREAM, 'upstream_commit': UPSTREAM_COMMIT,
             'adaptation': 'Independent Look Backward completion gate; not the full upstream planner',
             'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'prompt_sha256': hashlib.sha256(REVIEW_PROMPT.encode()).hexdigest(),
@@ -191,7 +191,11 @@ class CompletionReview:
                 break
         images, by_path = [], {}
         for ref in dict.fromkeys(refs):
-            for asset in self.frames.get(ref, []):
+            # A view reference points into its original panorama. Share the
+            # image with the parent observation under the existing image limit.
+            evidence = rep.evidence.get(ref, {})
+            capture = 'obs:%d' % evidence['step'] if 'view_id' in evidence else ref
+            for asset in self.frames.get(capture, []):
                 path = asset['path']
                 if not Path(path).is_file():continue
                 if path not in by_path:
@@ -295,6 +299,8 @@ class CompletionReview:
 
     def commit(self, decision, step, memory):
         try:
+            if hasattr(self.rep, 'canonical_update') and 'task_state' in decision:
+                decision['task_state'] = self.rep.canonical_update(decision['task_state'])
             validate_proposal(self.rep, decision.get('task_state'))
         except (ValueError, TypeError, KeyError) as exc:
             self.stats['invalid_proposals'] += 1

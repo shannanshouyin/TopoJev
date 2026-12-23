@@ -59,7 +59,7 @@ class BinaryDistPredictor_TRM(nn.Module):
                 int(n_classes*(self.num_angles/self.num_imgs))),
         )
 
-    def forward(self, rgb_feats, depth_feats):
+    def forward(self, rgb_feats, depth_feats, observed_slots=None):
         bsi = rgb_feats.size(0) // self.num_imgs
 
         # rgb_x = self.visual_fc_rgb(rgb_feats).reshape(
@@ -72,6 +72,12 @@ class BinaryDistPredictor_TRM(nn.Module):
         vis_x = depth_x
 
         attention_mask = self.mask.repeat(bsi,1,1,1)
+        if observed_slots is not None:
+            # Invalid tokens must not contribute keys, including the learned FC bias.
+            if tuple(observed_slots.shape) != (bsi, self.num_imgs):
+                raise ValueError('Expected one observation mask per camera array')
+            attention_mask = attention_mask * observed_slots[:, None, None, :].long()
+            vis_x = vis_x.masked_fill(~observed_slots[:, :, None], 0.)
         vis_rel_x = self.waypoint_TRM(
             vis_x, attention_mask=attention_mask
         )

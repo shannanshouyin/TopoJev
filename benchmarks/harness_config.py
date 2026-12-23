@@ -10,14 +10,22 @@ DEFAULTS = {'movement_validation': False, 'experience_mode': 'off', 'library_roo
             'completion_review': False}
 
 
-def load_config(path=None, movement_validation=None, experience_mode=None, completion_review=None):
+def load_config(path=None, movement_validation=None, experience_mode=None, completion_review=None, mv_version=None):
     supplied = json.loads(Path(path).read_text()) if path else {}
-    if not isinstance(supplied, dict) or set(supplied) - set(DEFAULTS):
+    if not isinstance(supplied, dict) or set(supplied) - set(DEFAULTS) - {'skill_version','mv_version'}:
         raise ValueError('Unknown harness configuration keys')
     config = dict(DEFAULTS, **supplied)
     if movement_validation is not None:config['movement_validation']=movement_validation
     if experience_mode is not None:config['experience_mode']=experience_mode
     if completion_review is not None:config['completion_review']=completion_review
+    if mv_version is not None:
+        config['mv_version'] = mv_version
+    if 'mv_version' in config:
+        if not config['movement_validation'] or config['mv_version'] not in ('1.0','2.0'):
+            raise ValueError('mv_version requires movement validation and version 1.0 or 2.0')
+    if 'skill_version' in config:
+        if config['skill_mode'] != 'structured' or config['skill_version'] not in ('2.0', '2.1'):
+            raise ValueError('skill_version requires structured mode and version 2.0 or 2.1')
     if type(config['completion_review']) is not bool:
         raise ValueError('completion_review must be a boolean')
     if config['completion_review'] and config['skill_mode'] != 'structured':
@@ -39,6 +47,8 @@ def load_config(path=None, movement_validation=None, experience_mode=None, compl
 
 
 def freeze_protocol(root, benchmark, config, subset_path, extra=None):
+    if config.get('mv_version') == '2.0' and benchmark not in ('r2r', 'rxr'):
+        raise ValueError('MV2 requires the VLN primitive adapter')
     source = Path(__file__).resolve().parent
     sources = {str(path.relative_to(source)): sha(path) for path in sorted(source.rglob('*.py'))}
     sources['project/gpt_vln/planner.py'] = sha(PROJECT / 'gpt_vln/planner.py')
@@ -61,7 +71,10 @@ def freeze_protocol(root, benchmark, config, subset_path, extra=None):
         if benchmark not in ('r2r', 'rxr'):
             raise ValueError('Instruction skill supports R2R/RxR only')
         if config['skill_mode'] == 'structured':
-            from task_representation import manifest
+            if config.get('skill_version') == '2.1':
+                from skill21 import manifest
+            else:
+                from task_representation import manifest
             protocol['skill'] = manifest()
         else:
             from skill_guidance import bundle
@@ -70,7 +83,7 @@ def freeze_protocol(root, benchmark, config, subset_path, extra=None):
         protocol['task_protocol'] = extra
     if config.get('completion_review', False):
         from completion_review import manifest
-        protocol['completion_review'] = manifest()
+        protocol['completion_review'] = manifest(protocol['skill']['display_name'])
     path = Path(root) / 'harness_protocol.json'
     if path.exists():
         if json.loads(path.read_text()) != protocol:

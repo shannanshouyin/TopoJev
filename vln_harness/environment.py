@@ -19,6 +19,8 @@ class NativePrimitives:
     @property
     def steps(self): return self.env.low_steps
     @property
+    def collisions(self): return self.env.collisions
+    @property
     def distance(self): return self.env.traveled
     @property
     def done(self): return bool(self.env._env.episode_over) or self.steps >= self.budget

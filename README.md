@@ -1,5 +1,7 @@
 # TopoCompass — GPT navigation harness
 
+**[TopoJev 团队实验指南](docs/TEAM_EXPERIMENTS.md)** 覆盖 R2R-CE 单目 RGB-D 与全景两种模式、固定 100 条任务、组员分工和断点续跑。支持 Skill 2.0 / 2.1、MV 1.0 / 2.0。单目另可选择 WP 1.0 / 2.0，全景保留原生航点网络。运行 `python scripts/run_r2r_100.py single D` 可先预检新版单目。
+
 **代码结构与新设备迁移：** [模块原理、消融配置、环境/数据准备及启动命令](docs/ARCHITECTURE_AND_MIGRATION.md)。最新版共享 API 客户端已修复多消息 JSON 拼接，并加入有限格式重试；导航与复核逻辑保持不变。
 
 **2026-12-15 修复：** 进度复核达到调用上限后保留原任务状态，允许合法移动/观察继续；反复 STOP 则在当前位置结束该 episode 并记录 `completion_review_budget`，不再因此中断整批评测。原 skill2.0、复核开关与调用上限不变。详见 [复核说明](docs/COMPLETION_REVIEW.txt)。
