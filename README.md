@@ -1,34 +1,72 @@
-# TopoCompass — GPT navigation harness
+# TopoJev · 全景与单视角 RGB-D 视觉语言导航
 
-**[TopoJev 团队实验指南](docs/TEAM_EXPERIMENTS.md)** 覆盖 R2R-CE 单目 RGB-D 与全景两种模式、固定 100 条任务、组员分工和断点续跑。支持 Skill 2.0 / 2.1、MV 1.0 / 2.0。单目另可选择 WP 1.0 / 2.0，全景保留原生航点网络。运行 `python scripts/run_r2r_100.py single D` 可先预检新版单目。
+TopoJev 在连续环境中根据自然语言指令导航。V0 沿用 ETP-R1 的航点网络、在线拓扑图和底层控制器，由 `gpt-6.2-sol` 选择下一步动作。**两种模式共享 Skill2 和拓扑记忆机制，分别适配航点预测（WP）与移动校验（MV）。** 部分早期文档沿用项目旧名 TopoCompass。
 
-**代码结构与新设备迁移：** [模块原理、消融配置、环境/数据准备及启动命令](docs/ARCHITECTURE_AND_MIGRATION.md)。最新版共享 API 客户端已修复多消息 JSON 拼接，并加入有限格式重试；导航与复核逻辑保持不变。
+[团队实验指南](docs/TEAM_EXPERIMENTS.md) · [部署与迁移](docs/ARCHITECTURE_AND_MIGRATION.md) · [单视角输入](single_rgbd/README.md) · [Skill2 实现](docs/SKILL_2_1.md) · [MV 与 WP 实现](docs/MV2_WP2.md)
 
-**2026-12-15 修复：** 进度复核达到调用上限后保留原任务状态，允许合法移动/观察继续；反复 STOP 则在当前位置结束该 episode 并记录 `completion_review_budget`，不再因此中断整批评测。原 skill2.0、复核开关与调用上限不变。详见 [复核说明](docs/COMPLETION_REVIEW.txt)。
+## R2R-CE 主实验配置
 
-**2026-12-14 更新：** skill2.0 新增可选的子任务完成复核，参考 Three-Step Nav 的 Look Backward 机制。使用 `--completion-review on|off`，与移动校验独立；默认关闭，保留原 skill2.0 行为。配置、调用开销与证据日志见 [接入说明](docs/COMPLETION_REVIEW.txt)。
+| 模式 | 技术报告中的配置 | 每个位置可获得的观测 | 代码入口 |
+|---|---|---|---|
+| 全景 | **V0 + Skill2 + MV1.0 + WP1.0** | 12 个方向的 RGB-D，方向间隔 30°，单个相机水平视场角 90° | `panorama --skill 2.1 --mv 1.0` |
+| 单视角 RGB-D（单目） | **V0 + Skill2 + MV2.0 + WP2.0** | 单台 640 × 480 RGB-D 相机，水平视场角 79°。开局原地扫描一周，移动后仅采集当前朝向，按需转向 | `single D` |
 
-**2026-12-10 更新：** R2R、RxR、HM3D-v2、OVON 的推荐经验模式已统一为 `sparse`：首次 GPT 导航决策，以及每次移动失败后的下一次决策，自动本地检索并注入规则；不设每个 episode 的触发次数上限，不增加检索专用 API 轮次。[具体配置与记录说明](docs/SPARSE_EXPERIENCE.md)。
+- **Skill2** 将指令拆成子任务，根据观察证据与执行回执维护进度。两组主实验都使用代码版本 **2.1**。它沿用 2.0 的任务分解与完成条件，统一了视角、历史观察和执行回执的证据编号。报告中合称 Skill2，复现实验时保留具体版本。
+- **全景 WP1.0** 指 ETP-R1 原生全景航点预测器，全景入口无需传 WP 参数。单目消融中的 WP1.0 指同一网络的单帧适配，未观测方向特征置零，输出限制在当前视野内。两种输入方式应在表格中分别标明。
+- 两组均关闭完成复核（CR）和经验检索。高层移动或停止决策上限为 15 次，最后一次强制停止。两组沿用相同的 R2R-CE 评分规则。
 
-TopoCompass V0 借用 ETP-R1 的在线拓扑图、航点生成和底层连续控制，将高层语义导航与停止决策交给 GPT API。默认模型为 `gpt-6.2-sol`，使用 Responses API 的图像输入与严格 JSON schema。原始 ETP-R1 策略作为对照保留。
+## 导航流程
 
-本发布目录已于 **2026-12-08** 同步最新的 GT 英语经验库接入、HM3D-v2 和 HM3D-OVON 适配。原始 `gpt_vln/` V0 保持逐文件一致，校验值见 `configs/v0_source_hashes.json`。没有加入先前已舍弃的动态触发 V1。
+1. **生成航点。** WP 根据真实观测预测候选方向与距离。系统将新候选和已访问位置加入在线拓扑图，保存候选所依据的来源图像。
+2. **选择动作。** 模型结合指令、Skill2 进度、拓扑图与上一次执行反馈，选择 `inspect` 查看历史证据、`move` 前往候选航点或 `stop` 在已访问节点停止。单目模式还允许用 `turn` 主动观察路口，每次移动或停止前最多转向 3 次。
+3. **执行与校验。** 控制器沿图中路径实际移动，MV 记录落点并判断到达、部分到达或受阻。下一次规划依据实际位置和执行回执更新。到达某个航点不代表完成导航任务，目标位置和参考轨迹只用于评测。
 
-- [GT 经验库提取、检索与 R2R 失败集评测](docs/GT_EXPERIENCE.md)：`gt_experience/`，依赖 `v0_full/` 的断点恢复 worker。
-- [HM3D-v2 / OVON 环境、数据与 20-case 运行说明](docs/BENCHMARKS.md)：`benchmarks/`，独立 Habitat-Sim 环境和 ETP 推理后端。
-- [本次发布清单与验证说明](docs/RELEASE_20261208.md)。
+## 两种观测条件为何采用不同的 WP 和 MV
 
-HM3D-v2 / OVON 已接入可选的移动结果校验及分层按需经验检索，详见 [接入说明](docs/HARNESS_FEATURES.md)。默认开关关闭；`configs/harness_features.json` 同时开启两项。R2R／RxR 也可通过独立 `vln_harness` 入口开启相同功能，见 [VLN 接入说明](docs/VLN_HARNESS_FEATURES.md)；原始 V0 入口保持不变。完整经验库作为独立数据文件分发，不放入代码仓库。以下原 V0 运行说明仍然适用。
+**WP 处理相机输入差异。** 全景观测与预训练网络的 12 方向输入一致，可以直接使用原生预测器。单视角的视场更窄，原地转向后才能看到相邻方向。WP2.0 按相机内参对齐同一位置采集的深度帧，在校准分支中屏蔽未观测方向，再与原始单帧预测等权融合。移动后清空缓存。除开局的真实环视外，每次新增的候选都限于当前视野。两个分支共享预训练权重，无需重新训练，也不额外生成几何航点。
 
-## 架构与决策
+**MV 处理移动结果的不确定性。** MV1.0 按实际三维位置与目标航点的距离校验移动，默认到达容差为 0.35 m。MV2.0 将水平和垂直误差分开，在无碰撞、持续升降且水平位置达标等条件下，允许修正预测航点的高度偏差。首次部分抵达时提示谨慎重试，明确受阻或短期重复失败时暂时限制同一路径的重试。回溯和停止仍执行三维校验。两种模式均可使用 MV2.0，均未启用移动前的深度风险评估。
 
-1. Habitat 提供 12 方向 RGB/Depth；沿用 ETP-R1 航点预测与在线图构建。
-2. GPT 接收导航指令、当前全景、已访问节点、可选 frontier、视觉证据索引及真实执行反馈。
-3. 每次返回一个 `inspect / move / stop` 动作。`inspect` 查询历史节点/候选的来源图像；每个决策最多两次。
-4. `move` 只接受有效 frontier，沿图路径实际回走再执行底层移动；`stop` 只接受已访问节点，并实际尝试返回该节点后停止。
-5. 控制器输出真实落点、碰撞、距离残差与轨迹；重新构图后进行下一次决策。
+### 选择配置的实验依据
 
-候选图像来自候选的历史来源节点，并不假装看到了尚未到达的候选位置。在原始 V0 中，GT 只用于结束后的指标计算，不进入 GPT 上下文；可选 GT 经验模块仅从训练集提取规则，见上方独立说明。V0 绕过 ETP-R1 的语言导航评分，但保留其航点与全景编码作为图构建后端。
+在 R2R-CE v1-3 `val_unseen` 的[固定 100 条任务](configs/subsets/harnessvln_r2r_rand100_ids.json)上，以下各组使用相同的 episode ID、原生起始位姿、Skill2.1 和 `gpt-6.2-sol`。NE 单位为米，其余指标以百分数表示。
+
+| 模式 | WP | MV | NE ↓ | OSR ↑ | SR ↑ | SPL ↑ | nDTW ↑ |
+|---|---|---|---:|---:|---:|---:|---:|
+| **全景主配置** | 原生 | 1.0 | 2.56 | 81 | 78 | 68.36 | 77.96 |
+| 全景消融 | 原生 | 2.0 | 2.80 | 81 | 77 | 68.38 | 76.00 |
+| 单目 A | 1.0 | 1.0 | 3.92 | 68 | 60 | 52.18 | 68.41 |
+| 单目 B | 1.0 | 2.0 | 3.67 | 71 | 64 | 55.52 | 66.14 |
+| 单目 C | 2.0 | 1.0 | 3.75 | 70 | 64 | 53.91 | 66.02 |
+| **单目 D 主配置** | 2.0 | 2.0 | 3.92 | 73 | 65 | 56.18 | 66.39 |
+
+- **全景保留 MV1.0。** 换用 MV2.0 后，SR 从 78% 降至 77%，SPL 仅增加 0.02 个百分点。当前样本没有显示升级带来一致收益。
+- **单目采用 MV2.0 与 WP2.0。** 固定 WP1.0（A → B）或 WP2.0（C → D）时，升级 MV 分别使 SR 增加 4 和 1 个百分点。固定 MV1.0（A → C）或 MV2.0（B → D）时，升级 WP 也分别增加 4 和 1 个百分点。D 组的 SR 和 SPL 在单目四组中最高，B 组的 NE 最低。
+
+这 100 条用于开发与配置选择。两组主配置同时改变了观测、航点适配和移动校验，组间差距不能单独归因于视场大小。评估模块影响时应固定观测模式和其他模块。与外部方法对比时还需核对起始朝向，详见[子集校验记录](configs/subsets/harnessvln_r2r_rand100_verification.json)。
+
+## 复现两组主实验
+
+首次部署请先完成下文的环境、数据和 API 配置。已有环境可在仓库根目录使用[统一入口](scripts/run_r2r_100.py)。以下命令只预检数据、权重与配置，不调用模型 API。
+
+```bash
+conda activate rsi
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+python scripts/run_r2r_100.py panorama --skill 2.1 --mv 1.0
+python scripts/run_r2r_100.py single D
+```
+
+**正式运行会向配置的 API 端点发送指令与图像并产生费用。** 按需选择一组执行，通用参数放在模式名前。
+
+```bash
+# 全景
+python scripts/run_r2r_100.py --run --gpu 0 panorama --skill 2.1 --mv 1.0
+
+# 单视角 RGB-D
+python scripts/run_r2r_100.py --run --gpu 0 single D
+```
+
+默认输出目录分别为 `work/r2r100_panorama_skill2.1_mv1.0/` 和 `work/r2r100_single_d/`。核对 `harness_protocol.json` 中的配置和 `requested_subset.json` 中的 ID。以 `summary.json` 中 `complete=true` 且 `completed=expected=100` 为完成标准。历史版本、其他消融组合与断点续跑见[团队实验指南](docs/TEAM_EXPERIMENTS.md)。
 
 ## 环境
 
@@ -42,7 +80,7 @@ bash scripts/install_cmake.sh
 python scripts/check_environment.py
 ```
 
-原生 Habitat-Sim 与 TensorFlow 库存在导入顺序约束；请通过现有 runner 入口运行，不要在同一进程随意改变它们的初始化顺序。检查脚本将第三方包放在独立进程中验证，再检查真实 V0 入口。
+原生 Habitat-Sim 与 TensorFlow 库存在导入顺序约束。请通过现有 runner 入口运行，保持初始化顺序。检查脚本将第三方包放在独立进程中验证，再检查真实 V0 入口。
 
 `configs/environment-rsi.yml` 固定实际使用的 conda 包，`configs/requirements-rsi.txt` 固定 pip 包；`configs/environment-recorded.yml` 是合并参考记录。使用独立的 `rsi` 环境。旧版依赖需要可访问对应下载源；当前版本在既有 rsi 环境验证过，尚未在一台全新机器重新完整安装。上游 `environment.yaml` 是原项目的 Python 3.6 环境，不用于本 V0 复现。
 
@@ -76,7 +114,7 @@ pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt
 
 每次请求最大输出 2048 token；模型返回名必须与指定模型一致，否则报错，防止网关静默换模型。请确认你的服务端提供 `gpt-6.2-sol` 这个模型名称；它是本实验网关验证过的标识，不能据此假设所有 API 服务都提供相同名称。
 
-## 运行
+## 原始 V0 与 ETP-R1 基线复现
 
 从仓库根目录执行，结果目录必须是新的。先单独跑一个 worker，完成资源/网关验证与缓存初始化：
 
@@ -109,15 +147,22 @@ python -m gpt_vln.runner --mode gpt --gpu 0 \
   --subset configs/val_unseen_all.local.json --output data/logs/v0_full
 ```
 
-固定子集种子 `20261202`，环境种子 `100`，`ALLOW_SLIDING=True`，`IL.back_algo=control`，高层最多 15 次动作。第 15 次强制停止；inspect 不消耗移动预算。原 ETP 在停止时可选择历史 STOP 概率最高的已访问节点；GPT 自行选择合法停止节点。
+原始 20 条固定子集种子 `20261202`，环境种子 `100`，`ALLOW_SLIDING=True`，`IL.back_algo=control`，高层最多 15 次动作。第 15 次强制停止；inspect 不消耗移动预算。原 ETP 在停止时可选择历史 STOP 概率最高的已访问节点；GPT 自行选择合法停止节点。
 
-## 日志与已测结果
+## 原始 V0 日志与历史 20 条结果
 
 每个 episode 保存指标、真实低层轨迹、动作/执行反馈、上下文及图像引用、API 响应、token 和时间。API 日志不含 Authorization；图像 base64 替换为本地图像引用。日志仍包含任务图像和指令，因此默认不提交。
 
 `results/v0_subset20/` 保存历史聚合与逐任务数值，`configs/v0_*_resolved.yaml` 保存实际配置快照（仅结果目录已改成相对路径）。GPT V0：SR 85%（17/20）、SPL 0.6330、nDTW 0.6523、NE 2.2244m；189 次 API，共 746,821 token，四 worker 墙钟 1,633.64 秒。小样本结果不能代表完整 Val-unseen。
 
 总 token = 输入 + 输出；缓存输入和 reasoning token 分别属于输入/输出子项，不能再次相加。整组墙钟包括初始化，逐任务耗时之和在并行时重叠。原指标 `high_level_step` 从零计数，报告中的动作数为其加一。
+
+## 可选功能与历史版本
+
+- [完成复核（CR）](docs/COMPLETION_REVIEW.txt) 可通过 `--completion-review on|off` 单独控制。达到复核调用上限时保留原任务状态，仍可移动或观察。反复请求停止时在当前位置结束该条任务并记录 `completion_review_budget`。
+- [GT 经验库](docs/GT_EXPERIENCE.md) 从训练集提取规则，完整经验库单独分发。[稀疏检索](docs/SPARSE_EXPERIENCE.md) 在首次导航决策及移动失败后的下一次决策触发，不增加检索专用 API 轮次。启用结构化 Skill2 时关闭经验检索。
+- [R2R / RxR 扩展入口](docs/VLN_HARNESS_FEATURES.md) 和 [ObjectNav 扩展](docs/HARNESS_FEATURES.md) 支持按任务选择移动校验及经验检索。HM3D-v2 与 OVON 的独立环境、数据和 20 条任务示例见[其他基准指南](docs/BENCHMARKS.md)。
+- [API 响应兼容说明](docs/API_RESPONSE_COMPATIBILITY_20261215.md) 记录了多消息 JSON 解析和有限格式重试。原始 V0 源码校验值见 [v0_source_hashes.json](configs/v0_source_hashes.json)，早期发布信息见[发布清单](docs/RELEASE_20261208.md)。
 
 ## 来源与许可
 

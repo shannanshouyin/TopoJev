@@ -2,15 +2,17 @@
 
 TopoJev 是本仓库的项目名，部分历史目录和文档沿用 TopoCompass。本文面向在 Linux 或 WSL2 上复现 R2R-CE `val_unseen` 实验的组员。默认评测集为[固定的 100 条任务](../configs/subsets/harnessvln_r2r_rand100_ids.json)，保留数据集的原始起始位姿。
 
-**已有环境的组员**可在仓库根目录运行以下命令。第一条 Python 命令检查新版单目 D 组，第二条检查历史全景配置。两条命令均不调用 API。
+**已有环境的组员**可在仓库根目录运行以下命令。第一条 Python 命令检查单目 D 组，第二条检查全景主配置。两条命令均不调用 API。
 
 ```bash
 conda activate rsi
 python scripts/run_r2r_100.py single D
-python scripts/run_r2r_100.py panorama --skill 2.0 --mv 1.0
+python scripts/run_r2r_100.py panorama --skill 2.1 --mv 1.0
 ```
 
 ## 1. 算法与实验设计
+
+[主配置与消融结果](../README.md)统一使用 Skill2 作为方法名称，两组主实验均运行 Skill2.1。全景使用 MV1.0 和原生航点网络（报告中记作 WP1.0），单目 D 组使用 MV2.0 和 WP2.0。单目 A、B、H 组中的 WP1.0 特指单帧适配。交接结果时仍需记录代码版本和观测模式。
 
 V0 使用 ETP-R1 的航点网络和在线拓扑图。模型结合导航指令、观测和执行回执，选择查看历史证据、前往候选航点或在已访问节点停止。控制器执行真实低层动作，按实际位置更新地图。结束后才用参考轨迹和目标距离评分。
 
@@ -77,14 +79,14 @@ cp -n api.example.txt api.txt
 | C | 2.1 | 1.0 | 2.0 | `python scripts/run_r2r_100.py single C` | 对 A 单独检查单目航点适配 |
 | D | 2.1 | 2.0 | 2.0 | `python scripts/run_r2r_100.py single D` | 对 A 检查联合效果，对 B 和 C 检查增量 |
 
-**正式运行会调用付费 API。** 下面是两个独立示例，按分工选用。全景可以任意组合 Skill 2.0 / 2.1 与 MV 1.0 / 2.0。
+**正式运行会调用付费 API。** 下面是两组主实验命令，按分工选用。做全景消融时可分别切换 Skill 2.0 / 2.1 与 MV 1.0 / 2.0。
 
 ```bash
 python scripts/run_r2r_100.py --run --gpu 0 single D
-python scripts/run_r2r_100.py --run --gpu 0 panorama --skill 2.1 --mv 2.0
+python scripts/run_r2r_100.py --run --gpu 0 panorama --skill 2.1 --mv 1.0
 ```
 
-原始入口保留。单目还支持混用旧 Skill 和新版适配、关闭开局扫描或将主动转向次数设为 0。下面是两种模式的显式预检示例。原始入口移除 `--check-only` 后即会正式评测，务必保留指定的 `--subset` 以限制全景评测范围。
+原始入口保留。单目还支持混用旧 Skill 和新版适配、关闭开局扫描或将主动转向次数设为 0。下面两条预检命令演示历史版本与混合配置。原始入口移除 `--check-only` 后即会正式评测，务必保留指定的 `--subset` 以限制全景评测范围。
 
 ```bash
 ids=configs/subsets/harnessvln_r2r_rand100_ids.json
