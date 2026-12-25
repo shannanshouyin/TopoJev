@@ -1,10 +1,44 @@
+"""Verify authorized VLN assets against the evaluation manifest, without Habitat."""
+import argparse
+import hashlib
+import json
 from pathlib import Path
-import sys
-root=Path(__file__).resolve().parents[1]
-paths=['data/scene_datasets/mp3d','data/wp_pred/check_cwp_bestdist_hfov90','data/ddppo-models/gibson-2plus-resnet50.pth','data/datasets/R2R_VLNCE_v1-3_preprocessed_xlmr/val_unseen/val_unseen.json.gz','data/datasets/R2R_VLNCE_v1-3_preprocessed_xlmr/val_unseen/val_unseen_gt.json.gz','data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth','pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt']
-missing=[]
-for p in paths:
- ok=(root/p).exists();print('OK' if ok else 'MISSING',p)
- if not ok:missing.append(p)
-if missing:sys.exit(1)
-print('Core assets present. Also retain the upstream extra-files waypoint/depth encoder assets.')
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def digest(path):
+    sha = hashlib.sha256()
+    with path.open('rb') as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b''):
+            sha.update(chunk)
+    return sha.hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('benchmark', choices=('r2r', 'rxr'), nargs='?', default='r2r')
+    parser.add_argument('--verify', action='store_true', help='also check file contents')
+    args = parser.parse_args()
+    files = json.loads((ROOT / 'configs/assets.json').read_text())[args.benchmark]
+    missing = []
+    for name, expected in files.items():
+        path = ROOT / name
+        if not path.is_file():
+            status = 'MISSING'
+        elif args.verify and digest(path) != expected:
+            status = 'HASH MISMATCH'
+        else:
+            status = 'OK'
+        print(status, name)
+        if status != 'OK':
+            missing.append(name)
+    if not (ROOT / 'data/scene_datasets/mp3d').is_dir():
+        missing.append('data/scene_datasets/mp3d')
+    if missing:
+        raise SystemExit('Check these paths before running: ' + ', '.join(missing))
+    print('Core assets found. Use scripts/evaluate.py to validate the selected scenes.')
+
+
+if __name__ == '__main__':
+    main()

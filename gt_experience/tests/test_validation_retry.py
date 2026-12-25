@@ -20,7 +20,7 @@ class ValidationRetryTests(unittest.TestCase):
    with patch.object(build,'ROOT',root/'run'),patch.object(build,'PROJECT',root),patch('requests.Session.post',side_effect=[Response(bad),Response(good)]) as post,patch('time.sleep'):
     self.assertEqual(build.extract((0,demos)),0)
     self.assertEqual(post.call_count,2)
-    second=post.call_args_list[1].kwargs['json']
+    second=post.call_args_list[1][1]['json']
     self.assertIn('preserving spelling errors',second['input'][1]['content'][0]['text'])
     self.assertIn('rxr_guide/train/1',second['input'][1]['content'][0]['text'])
     result=json.loads((root/'run/jobs/00000/result.json').read_text())

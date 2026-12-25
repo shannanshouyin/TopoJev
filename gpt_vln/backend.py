@@ -46,8 +46,8 @@ class BoundGraphMap(GraphMap):
         return matched
 
 
-@baseline_registry.register_env(name='LoggedR1Env')
-class LoggedR1Env(VLNCEDaggerEnv):
+@baseline_registry.register_env(name='LoggedNavigationEnv')
+class LoggedNavigationEnv(VLNCEDaggerEnv):
     """Record real actions while retaining the original control and metric semantics."""
     def __init__(self, config, dataset=None):
         super().__init__(config, dataset)

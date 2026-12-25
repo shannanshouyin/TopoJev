@@ -57,7 +57,7 @@ class BenchmarkSimulator:
   self.oracles=[False]*self.num_stages;self.trajectory=[self.position().tolist()];self.gt_path=[self.goal_distance(0)];self.initial_distance=self.gt_path[0]
   if not math.isfinite(self.initial_distance):raise RuntimeError('Unreachable initial goal in supplied episode')
   self.update_oracle()
-  write(self.root/'simulator_config.json',{'benchmark':benchmark,'success_distance_m':self.success_distance,'success_comparison':'<','evaluation_config_revision':CONFIG_REVISION,'habitat_sim':getattr(habitat_sim,'__version__','unknown'),'scene':scene,'sensor_height':height,'agent_height':ac.height,'agent_radius':ac.radius,'rgb_resolution':224,'depth_resolution':256,'hfov':90,'panorama_views':12,'allow_sliding':True,'max_episode_steps':self.budget,'step_m':.25,'turn_deg':30,'initial_position':position,'initial_rotation_xyzw':rotation,'observation_protocol':'ETP panoramic RGB-D; differs from benchmark baselines sensor budget'})
+  write(self.root/'simulator_config.json',{'benchmark':benchmark,'success_distance_m':self.success_distance,'success_comparison':'<','evaluation_config_revision':CONFIG_REVISION,'habitat_sim':getattr(habitat_sim,'__version__','unknown'),'scene':scene,'sensor_height':height,'agent_height':ac.height,'agent_radius':ac.radius,'rgb_resolution':224,'depth_resolution':256,'hfov':90,'panorama_views':12,'allow_sliding':True,'max_episode_steps':self.budget,'step_m':.25,'turn_deg':30,'initial_position':position,'initial_rotation_xyzw':rotation,'observation_protocol':'panoramic RGB-D; differs from benchmark baselines sensor budget'})
  def position(self):return self.agent.get_state().position.copy()
  def orientation(self):
   q=self.agent.get_state().rotation;return np.array([q.x,q.y,q.z,q.w])

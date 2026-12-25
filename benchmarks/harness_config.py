@@ -2,7 +2,7 @@
 import json
 import math
 from pathlib import Path
-from common import PROJECT, sha, write
+from common import PROJECT, sha, write, MODEL_ID
 from evaluation import CONFIG as EVALUATION_CONFIG
 
 DEFAULTS = {'movement_validation': False, 'experience_mode': 'off', 'library_root': None,
@@ -64,7 +64,7 @@ def freeze_protocol(root, benchmark, config, subset_path, extra=None):
         library = {'manifest_sha256': sha(folder / 'manifest.json'), 'sqlite_sha256': digest}
         for name in ('common.py', 'retrieval.py'):
             sources['project/gt_experience/' + name] = sha(PROJECT / 'gt_experience' / name)
-    protocol = {'revision': 'measured-motion-scoped-memory-v1', 'benchmark': benchmark,
+    protocol = {'model': MODEL_ID, 'revision': 'measured-motion-scoped-memory-v1', 'benchmark': benchmark,
                 'config': config, 'subset_sha256': sha(subset_path), 'sources': sources,
                 'evaluation': EVALUATION_CONFIG, 'library': library}
     if config.get('skill_mode', 'off') != 'off':

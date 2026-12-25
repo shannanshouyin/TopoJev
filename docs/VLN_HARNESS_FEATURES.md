@@ -1,18 +1,6 @@
-# R2R / RxR: shared movement validation and on-demand experience
+# VLN harness reference
 
-**2026-12-10 default update:** feature launchers now select `experience_mode=sparse`.
-The framework supplies training rules before the first GPT navigation decision and
-before the next GPT decision after **every failed movement**, with no per-episode
-trigger cap or cooldown. This is local retrieval/injection in the existing request,
-not a model-generated `recall` call. See [SPARSE_EXPERIENCE.md](SPARSE_EXPERIENCE.md).
-The `on_demand` sections below describe the retained historical model-led mode.
-
-
-The new `vln_harness` entrypoint shares ObjectNav's `benchmarks/movement.py`,
-`experience.py`, `decision.py`, `graph.py`, and `harness_config.py` implementations.
-The original nine-file `gpt_vln/` V0 package, previous GT workers and frozen results
-are unchanged. This installation does not launch an experiment or resume the
-paused R2R failure-set evaluation.
+The [report presets](SETUP.md#evaluation-presets) disable experience retrieval. The low-level launcher `scripts/run_vln_features.sh` also supports optional [sparse retrieval](SPARSE_EXPERIENCE.md). Use separate output directories for each protocol.
 
 ## Independent switches
 
@@ -54,7 +42,7 @@ The native panorama, waypoint predictor, graph embeddings, high-level budget,
 agent geometry and sliding settings remain task-specific. The movement adapter
 reads actual simulator actuation amounts; it does not substitute ObjectNav's
 30-degree turns for R2R's 15-degree turns. RxR uses its 63-degree waypoint model.
-The existing ETP configs set 5,000 maximum environment steps; checked execution
+The existing VLN configs set 5,000 maximum environment steps; checked execution
 also enforces that value against its recorded primitives. We do not replace this
 with ObjectNav's 500-step budget. Original high-level caps (15 / 25) still apply.
 These settings are NOT a reproduction of HarnessVLN's full evaluation protocol.
@@ -67,21 +55,15 @@ suppresses immediate retries from the same approach. STOP at a historical node i
 issued only after reaching it. The arrival tolerance is an initial shared setting,
 not a calibrated improvement claim or a change to the 3-m task scoring threshold.
 
-Checked execution replaces native blind continuation/tryout recovery with the
-shared bounded primitive executor and returns control to GPT after failure. In
-particular, RxR's old random tryout maneuver is not executed in checked mode.
-Turning the movement switch off uses the original `LoggedR1Env` controller and
-its tryout setting. Transport/schema failures in this new runner pause execution;
-they are not converted into scored STOPs. Exact historical reproduction continues
-to use the original V0 entrypoint and frozen sources.
+The standard checked controller returns control to the planner after a failed approach. The optional [RxR recovery controller](../vln_harness/rxr_tryout/README.md) can perform one bounded sweep on collision before MV evaluates the outcome. Disabling MV uses the base controller and its native task settings. A failed model request does not count as a navigation failure.
 
 ## Commands
 
 From the code checkout, using the installed server assets:
 
 ```bash
-export TOPOCOMPASS_PROJECT_ROOT=/home/pjk/ETP-R1
-export VLN_PYTHON=/home/pjk/miniforge3/envs/rsi/bin/python
+export TOPOJEV_PROJECT_ROOT="$PWD"
+export VLN_PYTHON="$CONDA_PREFIX/bin/python"
 
 # Read-only resource/config preflight, no GPU rollout or API request.
 bash scripts/run_vln_features.sh --benchmark r2r \
@@ -89,12 +71,12 @@ bash scripts/run_vln_features.sh --benchmark r2r \
 
 # New experiment: enable both; --subset is optional.
 bash scripts/run_vln_features.sh --benchmark r2r --gpu 4 \
-  --output /data/pjk/benchmarks/runs/r2r_features_NEW \
+  --output "$PWD"/data/benchmarks/runs/r2r_features_NEW \
   --movement-validation on --experience-mode sparse
 
 # Same mechanisms on RxR; en-US aligns the language selection with HarnessVLN.
 bash scripts/run_vln_features.sh --benchmark rxr --languages en-US --gpu 4 \
-  --output /data/pjk/benchmarks/runs/rxr_features_NEW \
+  --output "$PWD"/data/benchmarks/runs/rxr_features_NEW \
   --movement-validation on --experience-mode sparse
 ```
 
@@ -143,17 +125,4 @@ The raw checked file contains 10 distinct scene paths, while the paper reports
 
 ## Verification
 
-No paid API evaluation or GPU rollout was started for this change. CPU regressions
-cover native primitive amounts, STOP/budget behavior, route abortion, graph updates
-through the actual VLN rollout method, all four switch combinations, language/ID
-selection, prompt task identity, and accounting for archived attempts. Existing
-ObjectNav movement/memory and GT-library regressions remain applicable. Gateway
-acceptance of the expanded schema and navigation efficacy still need a pilot.
-
-Deployed server version: `/data/pjk/benchmarks/harness_features_vln_20261208`.
-`run_vln_server.sh` supplies the existing project/rsi environment paths and accepts
-all VLN CLI flags; `run_objectnav_server.sh` launches the shared ObjectNav code.
-Both require an explicit invocation. The preceding ObjectNav-only deployment
-remains intact. See [vln_harness_validation.json](vln_harness_validation.json) for
-30 passing checks and complete R2R/RxR asset preflight counts. GPU allocation may
-change between resumes; the task/controller configuration must remain identical.
+Run `bash scripts/test_offline.sh` from the repository root to exercise the planner, movement budgets, graph updates, language selection and recovery logic.

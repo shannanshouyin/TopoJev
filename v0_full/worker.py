@@ -28,7 +28,7 @@ class ResilientPlanner(Planner):
     for _ in range(delay):
      if (ROOT/'PAUSE').exists():raise InfrastructurePause('User/coordinator pause during network wait')
      time.sleep(1)
-class ResumableTrainer(v0.ComparisonTrainer):
+class ResumableTrainer(v0.NavigationTrainer):
  def _initialize_policy(self,*a,**kw):
   result=super()._initialize_policy(*a,**kw);write(self.output/'READY.json',{'pid':os.getpid(),'time':time.time()});return result
  def rollout(self,*a,**kw):
@@ -38,7 +38,7 @@ class ResumableTrainer(v0.ComparisonTrainer):
 
 def main():
  output=Path(sys.argv[sys.argv.index('--output')+1]).resolve();started=time.monotonic();code=0;reason=None
- v0.Planner=ResilientPlanner;v0.ComparisonTrainer=ResumableTrainer
+ v0.Planner=ResilientPlanner;v0.NavigationTrainer=ResumableTrainer
  try:v0.main()
  except InfrastructurePause as error:code=78;reason=str(error)
  except ModelRoutingError:code=78;reason='Model routing mismatch'

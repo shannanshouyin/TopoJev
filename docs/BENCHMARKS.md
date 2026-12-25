@@ -1,16 +1,6 @@
 # HM3D-v2 and HM3D-OVON
 
-`benchmarks/` is the latest shared ObjectNav harness, copied from the frozen
-HM3D-v2 20-case run on 2026-12-08. It includes the graph predecessor correction,
-ETP waypoint subprocess, physical GPU selection, request retries, token accounting,
-completed-case skipping and separate scoring adapters. The copied shared code also
-retains LHPR branches for provenance; LHPR is not launched by these commands.
-
-HM3D-v2 and OVON now support opt-in measured movement and scoped experience
-retrieval; see [HARNESS_FEATURES.md](HARNESS_FEATURES.md). Defaults remain no
-movement guard and no experience. Select `sparse` (first decision and each failed movement), `legacy`, or historical `on_demand` explicitly and
-record the configuration when labeling new GT-augmented experiments. R2R/RxR
-use the same optional tools via [their separate entrypoint](VLN_HARNESS_FEATURES.md).
+The [ObjectNav runner](../benchmarks/run_benchmark.py) supports HM3D-v2 and HM3D-OVON. It separates perception, simulator control and task scoring. This guide covers the two published pilot manifests. To enable 3D movement validation without an experience library, add `--harness-config configs/harness_ablation/movement_only.json` to a direct worker command. See [optional features](HARNESS_FEATURES.md).
 
 | Setting | HM3D-v2 | HM3D-OVON |
 |---|---|---|
@@ -22,15 +12,7 @@ use the same optional tools via [their separate entrypoint](VLN_HARNESS_FEATURES
 | Camera height | 0.88 m | 1.31 m |
 | Primitive budget | 500 including STOP | 500 including STOP |
 
-R2R-CE remains endpoint geodesic distance <= 3 m under its existing evaluator.
-ObjectNav thresholds match the pinned HarnessVLN configs linked in
-`benchmarks/evaluation_config.json`; this is not full protocol equivalence. Our
-observations retain 12 RGB-D views, RGB224/depth256, 90-degree HFOV, 0.25 m movement
-and 30-degree turns. Navigation uses at most 200 high-level decisions. Native goals,
-semantic annotations and distances are scoring-only; they do not enter GPT prompts.
-The default controller retains open-loop limitations; the optional movement guard
-checks actual displacement and waypoint arrival. Historical OVON pilot results used
-<0.25 m; never merge or relabel those as results from the current <1 m protocol.
+The panoramic simulator provides 12 RGB-D views at 90° HFOV. The controller moves 0.25 m or turns 30° per action. Each episode allows 200 high-level decisions. Goals and semantic annotations are reserved for evaluation. Earlier OVON pilots used a 0.25 m threshold and should be kept separate.
 
 ## Independent environments
 
@@ -40,20 +22,17 @@ package locks for the tested native environments are under `configs/environments
 ```bash
 conda create -n ovon --file configs/environments/ovon_conda_explicit.txt
 conda run -n ovon python -m pip install -r configs/environments/ovon-pip-extra.txt
-conda create -n etp_backend --clone rsi
-export ETP_BACKEND_PYTHON="$(conda run -n etp_backend python -c 'import sys; print(sys.executable)')"
+conda create -n waypoint_backend --clone rsi
+export WAYPOINT_PYTHON="$(conda run -n waypoint_backend python -c 'import sys; print(sys.executable)')"
 ```
 
-HM3D-v2 and OVON use Python 3.7 / Habitat-Sim 0.2.3 headless. ETP inference stays in
-its isolated legacy Python 3.7 / Habitat-Sim 0.1.7 backend. The full pip freeze files
-are provenance records, not directly installable requirements: they contain conda
-build-time file URLs. Use the conda lock plus the small pip-extra file above.
-A clean-machine environment installation has not been re-run for this export.
+HM3D-v2 and OVON use Python 3.7 / Habitat-Sim 0.2.3 headless. Waypoint inference stays in
+its isolated legacy Python 3.7 / Habitat-Sim 0.1.7 backend. Use the explicit conda lock for the simulator and the extra pip requirements listed above.
 
 Prepare the checkpoint's CLIP cache once before starting workers (no API/GPU needed):
 
 ```bash
-conda run -n etp_backend python -c "from gpt_vln.runner import prepare_clip; prepare_clip('data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth')"
+conda run -n waypoint_backend python -c "from gpt_vln.runner import prepare_clip; prepare_clip('data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth')"
 ```
 
 Set up local `api.txt` as described in the README. Proxies are inherited from the

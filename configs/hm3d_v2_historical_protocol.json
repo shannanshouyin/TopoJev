@@ -13,8 +13,8 @@
   "agent_height_m": 0.88,
   "agent_radius_m": 0.1,
   "sensor_height_m": 0.88,
-  "observation": "12 RGB-D views, RGB 224, depth 256, HFOV 90, inherited ETP waypoint geometry",
-  "comparison_limits": "Success threshold/body size follow fixed HarnessVLN ObjectNav-v2 config. Sensors and high-level action interface use our ETP harness, not a reproduction of HarnessVLN. Known open-loop control limitations retained; no LHPR semantic-memory redesign.",
+  "observation": "12 RGB-D views, RGB 224, depth 256, HFOV 90, inherited frozen waypoint geometry",
+  "comparison_limits": "Success threshold/body size follow fixed HarnessVLN ObjectNav-v2 config. Sensors and high-level action interface use the panoramic controller, not a reproduction of HarnessVLN. Known open-loop control limitations retained; no LHPR semantic-memory redesign.",
   "categories": {
     "chair": 1,
     "sofa": 4,

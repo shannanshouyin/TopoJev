@@ -1,7 +1,25 @@
 import ast,base64,json,re,time
 from pathlib import Path
 import requests
-from common import PROJECT,write,append,encode
+from common import PROJECT,write,append,encode,MODEL_ID
+import os
+
+
+def credentials(path):
+    """Accept a complete environment pair or a local file. Never mix providers."""
+    key = os.environ.get("TOPOJEV_API_KEY")
+    url = os.environ.get("TOPOJEV_BASE_URL")
+    if key is None and url is None and path.is_file():
+        text = path.read_text()
+        token = re.search(r"sk-[A-Za-z0-9_-]+", text)
+        endpoint = re.search(r'base_url\s*=\s*"([^"]+)"', text)
+        key = token.group() if token else None
+        url = endpoint.group(1) if endpoint else None
+    if not (key and key.strip() and url and url.strip()) or key.strip() == "sk-EXAMPLE":
+        raise ValueError("Set both TOPOJEV_API_KEY and TOPOJEV_BASE_URL or configure api.txt")
+    return key.strip(), url.strip().rstrip("/")
+
+
 source=ast.parse((PROJECT/'gpt_vln/planner.py').read_text())
 CONSTANTS={n.targets[0].id:ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ['INSTRUCTIONS','SCHEMA']}
 SCHEMA=CONSTANTS['SCHEMA']
@@ -39,7 +57,8 @@ def parse_response_json(data, validator):
      'ignored_messages':len(messages)-len(selected)}
 class Planner:
  def __init__(self,benchmark,output):
-  settings=(PROJECT/'api.txt').read_text();self.key=re.search(r'sk-[A-Za-z0-9_-]+',settings).group();self.base=re.search(r'base_url\s*=\s*"([^"]+)"',settings).group(1).rstrip('/');self.session=requests.Session();self.output=Path(output);self.seq=0
+  self.key, self.base = credentials(PROJECT / 'api.txt')
+  self.session=requests.Session();self.output=Path(output);self.seq=0
   self.instructions=CONSTANTS['INSTRUCTIONS']
   if benchmark=='ovon':self.instructions+='\nThis is open-vocabulary object-goal navigation. Find any valid instance of the requested category by visual exploration. No route instruction is supplied. Stop only after approaching the target closely. Never infer that a category is absent merely because it is not currently visible.'
   elif benchmark=='hm3d_v2':self.instructions+='\nThis is object-goal navigation. Find any valid instance of the requested category by visual exploration. No route instruction is supplied. Stop only after approaching the target closely. Never infer that a category is absent merely because it is not currently visible.'
@@ -49,16 +68,16 @@ class Planner:
  def validate_decision(self,decision):
   if not isinstance(decision,dict) or set(decision)!=set(['action','node_id']) or decision['action'] not in ['move','stop','inspect'] or not isinstance(decision['node_id'],str):raise OperationalError('Invalid action schema')
  def decide(self,step,messages):
-  payload={'model':'gpt-6.2-sol','instructions':self.instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'navigation_action','strict':True,'schema':getattr(self,'schema',SCHEMA)}}}
+  payload={'model':MODEL_ID,'instructions':self.instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'navigation_action','strict':True,'schema':getattr(self,'schema',SCHEMA)}}}
   return self._request_json(step,payload,self.validate_decision,'navigation')
  def review_completion(self,step,messages,instructions,schema,validator):
-  payload={'model':'gpt-6.2-sol','instructions':instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'completion_review','strict':True,'schema':schema}}}
+  payload={'model':MODEL_ID,'instructions':instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'completion_review','strict':True,'schema':schema}}}
   return self._request_json(step,payload,validator,'completion_review')
  def _request_json(self,step,payload,validator,request_kind):
   failures=0;format_failures=0
   while True:
    before=dict(self.usage)
-   self.seq+=1;self.usage['requests']+=1;start=time.monotonic();record={'step':step,'request_index':self.seq,'started_unix':time.time(),'model_requested':'gpt-6.2-sol','request_kind':request_kind}
+   self.seq+=1;self.usage['requests']+=1;start=time.monotonic();record={'step':step,'request_index':self.seq,'started_unix':time.time(),'model_requested':MODEL_ID,'request_kind':request_kind}
    if request_kind=='navigation' and getattr(self, 'skill_manifest', None):
     record['skill_prompt_sha256']=self.skill_manifest['prompt_sha256'];record['skill_rule_count']=self.skill_manifest['rule_count']
    if request_kind=='navigation' and getattr(self, 'task_representation', None) is not None:
@@ -78,7 +97,7 @@ class Planner:
     for k in ['input_tokens','output_tokens','total_tokens']:self.usage[k]+=u.get(k,0)
     self.usage['cached_input_tokens']+=u.get('input_tokens_details',{}).get('cached_tokens',0);self.usage['reasoning_tokens']+=u.get('output_tokens_details',{}).get('reasoning_tokens',0)
     if not u:self.usage['requests_without_usage']+=1
-    if data.get('model')!='gpt-6.2-sol':raise OperationalError('Model routing mismatch')
+    if data.get('model')!=MODEL_ID:raise OperationalError('Model routing mismatch')
     if data.get('status')!='completed':raise ResponseFormatError('Incomplete API response')
     decision,record['response_parsing']=parse_response_json(data,validator)
     return decision

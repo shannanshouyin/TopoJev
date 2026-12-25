@@ -26,7 +26,6 @@ rule_specs.json                Reviewed abstraction specifications and anchor ID
 build.py                       Reproducible standard-library-only builder.
 retrieval.py                   DecisionLibrary, returns ZERO OR ONE rule.
 validate.py / validation.json   Offline contract and negative-control checks.
-offline_case_review.json        Illustrative old-vs-new retrieval cases, not rollouts.
 
 Schema
 id, problem_type, stage, condition, action, caveat, instruction_patterns,

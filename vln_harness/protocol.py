@@ -19,7 +19,7 @@ def build_config(args, output):
         config.EVAL.LANGUAGES=args.languages
     config.TASK_CONFIG.DATASET.ROLES=['guide']
     config.TASK_CONFIG.DATASET.LANGUAGES=config.EVAL.LANGUAGES
-    config.ENV_NAME='ValidatedVLNEnv' if args.features['movement_validation'] else 'LoggedR1Env'
+    config.ENV_NAME='ValidatedVLNEnv' if args.features['movement_validation'] else 'LoggedNavigationEnv'
     config.HARNESS_OPTIONS=json.dumps(args.features,sort_keys=True)
     config.IL.back_algo='control'
     config.MODEL.pretrained_path='pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt'
@@ -76,7 +76,7 @@ def artifact_hashes(config, checkpoint):
     task=config.TASK_CONFIG
     gt=Path(task.TASK.NDTW.GT_PATH.format(split='val_unseen',role='guide'))
     paths=[Path('vlnce_baselines/common/environments.py'),Path('vlnce_baselines/common/base_il_trainer.py'),
-           Path('vlnce_baselines/ss_trainer_ETP_R1.py'),Path('habitat_extensions/measures.py'),
+           Path('vlnce_baselines/navigation_trainer.py'),Path('habitat_extensions/measures.py'),
            Path(checkpoint),Path(config.MODEL.pretrained_path),gt,
            Path('data/wp_pred/check_cwp_bestdist_hfov63' if config.MODEL.task_type=='rxr' else 'data/wp_pred/check_cwp_bestdist_hfov90')]
     for name in ('run_'+config.MODEL.task_type+'/iter_train.yaml',config.BASE_TASK_CONFIG_PATH):paths.append(Path(name))

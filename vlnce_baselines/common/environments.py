@@ -41,7 +41,7 @@ def calculate_vp_rel_pos(p1, p2, base_heading=0, base_elevation=0):
 
     return heading, xz_dist
 
-@baseline_registry.register_env(name="R1Env")
+@baseline_registry.register_env(name="NavigationEnv")
 class VLNCEDaggerEnv(habitat.RLEnv):
     def __init__(self, config: Config, dataset: Optional[Dataset] = None):
         super().__init__(config.TASK_CONFIG, dataset)

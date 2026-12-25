@@ -54,7 +54,7 @@ if __name__ == '__main__':
     cmd = command()
     os.umask(0o077)
     os.chdir(str(ROOT))
-    os.environ['TOPOCOMPASS_PROJECT_ROOT'] = str(ROOT)
+    os.environ['TOPOJEV_PROJECT_ROOT'] = str(ROOT)
     os.environ['VLN_PYTHON'] = sys.executable
     print(' '.join(cmd), flush=True)
     os.execvp(cmd[0], cmd)

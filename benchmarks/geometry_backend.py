@@ -1,23 +1,23 @@
-"""Frozen ETP waypoint inference in an isolated legacy environment; JSON/NPZ IPC."""
+"""Frozen waypoint inference in an isolated legacy environment; JSON/NPZ IPC."""
 import os,sys,json,contextlib,time
 from pathlib import Path
 os.environ.setdefault('OMP_NUM_THREADS','1');os.environ.setdefault('MKL_NUM_THREADS','1')
-ROOT=Path(os.environ.get('TOPOCOMPASS_PROJECT_ROOT',str(Path(__file__).resolve().parents[1]))).resolve();os.chdir(str(ROOT));sys.path.insert(0,str(ROOT))
+ROOT=Path(os.environ.get('TOPOJEV_PROJECT_ROOT',str(Path(__file__).resolve().parents[1]))).resolve();os.chdir(str(ROOT));sys.path.insert(0,str(ROOT))
 with contextlib.redirect_stdout(sys.stderr):
  import gpt_vln.runner  # preserve the proven native-library import order
  import numpy as np,torch,clip
  from gym import spaces
- from vlnce_baselines.models.R1Policy import ETP
+ from vlnce_baselines.models.navigation_policy import WaypointNetwork
  from vlnce_baselines.models.encoders.resnet_encoders import VlnResnetDepthEncoder,CLIPEncoder
  from vlnce_baselines.waypoint_pred.TRM_net import BinaryDistPredictor_TRM
  from vlnce_baselines.models.utils import angle_feature_torch
  torch.set_num_threads(1);torch.set_num_interop_threads(1);torch.manual_seed(100)
  device=torch.device('cuda:0');torch.cuda.set_device(device)
- net=ETP.__new__(ETP);torch.nn.Module.__init__(net);net.device=device
+ net=WaypointNetwork.__new__(WaypointNetwork);torch.nn.Module.__init__(net);net.device=device
  space=spaces.Dict({'depth':spaces.Box(low=0,high=1,shape=(256,256,1),dtype=np.float32)})
  net.depth_encoder=VlnResnetDepthEncoder(space,output_size=256,checkpoint='NONE',backbone='resnet50',spatial_output=False)
- clip.load=lambda name,device:(clip.model.build_model(torch.load(str(ROOT/'work/gpt_vln/clip_checkpoint.pt'),map_location='cpu')).to(device).float(),None)
- net.rgb_encoder=CLIPEncoder(device)
+ gpt_vln.runner.prepare_clip(ROOT/'data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth')
+ net.rgb_encoder=CLIPEncoder(device).float()
  state=torch.load(str(ROOT/'data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth'),map_location='cpu')['state_dict']
  normalized={k.replace('net.module.','net.',1):v for k,v in state.items()}
  for field in ['depth_encoder','rgb_encoder']:

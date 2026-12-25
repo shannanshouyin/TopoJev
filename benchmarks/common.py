@@ -1,7 +1,10 @@
 import json,os,time,hashlib
 from pathlib import Path
 import numpy as np
-PROJECT=Path(os.environ.get('TOPOCOMPASS_PROJECT_ROOT',str(Path(__file__).resolve().parents[1]))).resolve()
+MODEL_ID = os.environ.get("TOPOJEV_MODEL", "gpt-6.2-sol").strip()
+if not MODEL_ID:
+    raise ValueError("TOPOJEV_MODEL cannot be empty")
+PROJECT=Path(os.environ.get('TOPOJEV_PROJECT_ROOT',str(Path(__file__).resolve().parents[1]))).resolve()
 BASE=Path(os.environ.get('BENCHMARK_DATA_ROOT',str(PROJECT/'data/benchmarks'))).resolve()
 RUN=Path(os.environ.get('BENCHMARK_RUN_ROOT',str(BASE/'runs/unseen20_20261205')))
 GPU4_LOCK=BASE/'runs/navigation.lock'

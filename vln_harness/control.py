@@ -1,4 +1,4 @@
-"""Translate native ETP routes into the shared measured-movement contract."""
+"""Translate native routes into the shared measured-movement contract."""
 import numpy as np
 from movement import execute_checked
 

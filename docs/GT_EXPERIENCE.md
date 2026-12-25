@@ -106,9 +106,6 @@ Resume is explicit: inspect the run, remove the applicable marker, then relaunch
 Completed results, including unsuccessful episodes, are retained. Interrupted cases
 are not formal results. Missing provider usage is counted as unknown, not zero.
 
-At export on 2026-12-08 the server's R2R re-evaluation was **paused by the user after
-3 completed episodes**. Exporting this repository does not launch or resume it.
-
 ## Offline checks
 
 ```bash

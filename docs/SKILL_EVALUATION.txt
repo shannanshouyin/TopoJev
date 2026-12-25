@@ -24,7 +24,7 @@ actual HTTP payload construction with mocked transport, 18-rule availability,
 unchanged schema, no GT library loading/query and no extra request. No paid smoke
 probe. First actual episode requests validate gateway acceptance in each arm.
 
-Deployed code: /data/pjk/benchmarks/harness_skill_20261213
+Skill loader: benchmarks/skill_guidance.py
 Run wrappers accept --harness-config configs/harness_ablation/skill_only.json or
 skill_movement.json, --experience-mode off and the corresponding movement switch.
 GPU placement may differ; task settings remain frozen. Use fresh output roots.

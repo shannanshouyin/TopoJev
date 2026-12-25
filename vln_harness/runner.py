@@ -16,9 +16,9 @@ from habitat_baselines.common.obs_transformers import apply_obs_transforms_batch
 from habitat_baselines.utils.common import batch_obs
 from habitat_extensions.measures import NDTW
 from vlnce_baselines.config.default import get_config
-from vlnce_baselines.ss_trainer_ETP_R1 import RLTrainer
+from vlnce_baselines.navigation_trainer import RLTrainer
 from vlnce_baselines.common.utils import extract_instruction_tokens
-from gpt_vln.backend import BoundGraphMap, LoggedR1Env, write_json, append_json
+from gpt_vln.backend import BoundGraphMap, LoggedNavigationEnv, write_json, append_json
 from gpt_vln.memory import Memory
 from gpt_vln.planner import ModelRoutingError
 from gpt_vln.runner import prepare_clip
@@ -33,7 +33,7 @@ from .protocol import select_episodes,validate_subset,artifact_hashes,build_conf
 
 
 
-class ComparisonTrainer(RLTrainer):
+class NavigationTrainer(RLTrainer):
     def __init__(self,config,args):
         super().__init__(config)
         self.args=args
@@ -194,7 +194,7 @@ def main():
     parser.add_argument('--benchmark',choices=['r2r','rxr'],required=True)
     parser.add_argument('--gpu',type=int,default=4)
     parser.add_argument('--subset',help='JSON list of episode IDs or {episodes:[{episode_id:...}]}')
-    parser.add_argument('--languages',nargs='+',help='RxR language filter; omitted retains native ETP configuration')
+    parser.add_argument('--languages',nargs='+',help='RxR language filter; omitted retains native configuration')
     parser.add_argument('--output',required=True)
     parser.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'))
     parser.add_argument('--mv-version', choices=['1.0','2.0'], help='Version of enabled movement validation')
@@ -247,7 +247,7 @@ def main():
     torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=False
     torch.set_num_threads(1);torch.cuda.set_device(args.gpu)
     started=time.monotonic();prepare_clip(checkpoint)
-    trainer=ComparisonTrainer(config,args)
+    trainer=NavigationTrainer(config,args)
     try:
         trainer.eval()
     except BaseException as error:

@@ -18,7 +18,7 @@ from simulator import BenchmarkSimulator
 class Backend:
  def __init__(self,run):
   self.root=Path(run);self.log=(self.root/'backend.log').open('a');env=dict(os.environ,CUDA_VISIBLE_DEVICES=str(PHYSICAL_GPU),OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',PYTHONUNBUFFERED='1',TF_CPP_MIN_LOG_LEVEL='3')
-  self.proc=subprocess.Popen([os.environ.get('ETP_BACKEND_PYTHON',str(BASE/'envs/etp_backend/bin/python')),str(Path(__file__).with_name('geometry_backend.py'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,universal_newlines=True,bufsize=1,env=env)
+  self.proc=subprocess.Popen([os.environ.get('WAYPOINT_PYTHON',str(BASE/'envs/waypoint_backend/bin/python')),str(Path(__file__).with_name('geometry_backend.py'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,universal_newlines=True,bufsize=1,env=env)
   self.read('READY',180)
  def read(self,prefix,timeout):
   end=time.monotonic()+timeout
@@ -28,8 +28,8 @@ class Backend:
     line=self.proc.stdout.readline().strip()
     if line.startswith(prefix):return line
     if line.startswith('ERROR'):raise OperationalError(line)
-   if self.proc.poll() is not None:raise OperationalError('ETP backend exited; see backend.log')
-  raise OperationalError('ETP backend timeout')
+   if self.proc.poll() is not None:raise OperationalError('Waypoint backend exited; see backend.log')
+  raise OperationalError('Waypoint backend timeout')
  def predict(self,rgb,depth):
   p=self.root/'observation.npz';np.savez(p,rgb=rgb,depth=depth);self.proc.stdin.write(json.dumps({'input':str(p)})+'\n');self.proc.stdin.flush();return json.loads(self.read('RESULT ',120)[7:])
  def close(self):
@@ -48,7 +48,7 @@ def run_case(benchmark,case,root,backend,config=None):
   while not sim.done and sim.steps<sim.budget and model_steps<200:
    if shutil.disk_usage(BASE).free<10*1024**3:raise OperationalError('Disk reserve below 10 GiB')
    rgb,depth=sim.observe();wp=backend.predict(rgb,depth);backend_seconds+=wp['elapsed_seconds'];pos,ori=sim.position(),sim.orientation();node,candidates,cand_pos=graph.identify_node(pos,ori,wp['angles'],wp['distances'])
-   # Stored embeddings do not affect ETP geometry matching or any GPT decision.
+   # Stored embeddings do not affect waypoint geometry matching or any GPT decision.
    graph.update_graph(previous,model_steps+1,node,pos,np.zeros(1),candidates,cand_pos,[np.zeros(1) for _ in candidates],None)
    observation={('rgb' if i==0 else 'rgb_'+str(i*30)):rgb[i] for i in range(12)};waypoints={'cand_angles':[wp['angles']],'cand_distances':[wp['distances']],'cand_img_idxes':[wp['view_indices']]}
    panorama=memory.observe(graph,node,model_steps,observation,pos,ori,waypoints);snapshot=memory.snapshot(graph,node,model_steps,pos,ori,sim.instruction,feedback)

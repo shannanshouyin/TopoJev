@@ -1,6 +1,6 @@
 # TopoJev 单视角 RGB-D 模式
 
-适用于 R2R-CE val_unseen。入口为 `scripts/run_single_rgbd.sh`。已有全景入口及其结果保持原样。默认组合为 V0、Skill2.1、MV，关闭 CR 和经验库，使用 TopoJev 的 `api.txt` 及原有 Responses 接口。每一次模型响应都由 `benchmarks/planner.py` 校验为 `gpt-6.2-sol`。
+适用于 R2R-CE val_unseen。正式配置使用 `python scripts/evaluate.py single`。默认模型为 `gpt-6.2-sol`，可通过 `TOPOJEV_MODEL` 指定，返回的模型标识须与请求一致。[模型配置与安装](../docs/SETUP.md)。
 
 ## 使用
 

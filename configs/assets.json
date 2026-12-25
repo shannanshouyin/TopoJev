@@ -1,0 +1,18 @@
+{
+  "r2r": {
+    "data/datasets/R2R_VLNCE_v1-3_preprocessed_xlmr/val_unseen/val_unseen.json.gz": "6140b46759fe332ee96aa849d4bb64e1c1829b8f65acee127355040a6ee23484",
+    "data/datasets/R2R_VLNCE_v1-3_preprocessed_xlmr/val_unseen/val_unseen_gt.json.gz": "46a2e02c4a5e3b9d3d3c936009cbe1a4e9ea8f34156589f1e69ff1ff7080c044",
+    "data/ddppo-models/gibson-2plus-resnet50.pth": "a6a600277efacf5fd98e293267221185d843eb3012aeff62fabfeee24c2bcdad",
+    "data/logs/checkpoints/release_r2r_grpo/store/ckpt.iter270.pth": "8f90cebba7eefb9648054aa74e8c8664f23e643073ef033b99edfbe85c54f61c",
+    "data/wp_pred/check_cwp_bestdist_hfov90": "09d0f42cbd801e05b0fa0212b901d409f033f4d0bce2fce1fa8a1331b502159f",
+    "pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt": "203fe62cc22c63261a5c5b6a3638bc52fd3b08a7f09dd31d8539bf2beab6c3cf"
+  },
+  "rxr": {
+    "data/datasets/RxR_VLNCE_v0_enc_xlmr/val_unseen/val_unseen_guide.json.gz": "a110036736d0d7a3e4e899dbc6f2954a6ad349e80d442854aae7460940414151",
+    "data/datasets/RxR_VLNCE_v0_enc_xlmr/val_unseen/val_unseen_guide_gt.json.gz": "bdfbb624132501bf297eb0ea16a99e38682668ba5e9ce1554ca5cdcde6b65a0d",
+    "data/ddppo-models/gibson-2plus-resnet50.pth": "a6a600277efacf5fd98e293267221185d843eb3012aeff62fabfeee24c2bcdad",
+    "data/logs/checkpoints/release_rxr_grpo/store/ckpt.iter1320.pth": "3796c9c94ff8674b8cfe99f2b4aab0f4b391f0d4c9c1e167e4736b3848f27821",
+    "data/wp_pred/check_cwp_bestdist_hfov63": "6796087c9a37c845fa6094002bcbfeccec29dd5d37916f472c52fc90d843f56e",
+    "pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt": "203fe62cc22c63261a5c5b6a3638bc52fd3b08a7f09dd31d8539bf2beab6c3cf"
+  }
+}

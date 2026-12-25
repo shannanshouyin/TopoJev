@@ -66,7 +66,7 @@ def save_pair(raw, directory, name, far):
 
 
 def restrict_predictor(predictor):
-    """R1 pads 11 empty image slots internally. Suppress their features and out-of-FOV logits."""
+    """The predictor pads 11 empty image slots internally. Suppress their features and out-of-FOV logits."""
     def predict(rgb, depth):
         if len(rgb) != 12 or len(depth) != 12:
             raise ValueError('Single-agent waypoint inference required')

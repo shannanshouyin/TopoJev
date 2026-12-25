@@ -1,4 +1,4 @@
-"""Run a fixed subset with the original policy or GPT high-level decisions."""
+"""Run the base agent on an R2R-CE manifest."""
 import argparse
 import gzip
 import hashlib
@@ -16,9 +16,9 @@ from habitat_baselines.common.obs_transformers import apply_obs_transforms_batch
 from habitat_baselines.utils.common import batch_obs
 from habitat_extensions.measures import NDTW
 from vlnce_baselines.config.default import get_config
-from vlnce_baselines.ss_trainer_ETP_R1 import RLTrainer
+from vlnce_baselines.navigation_trainer import RLTrainer
 from vlnce_baselines.common.utils import extract_instruction_tokens
-from .backend import BoundGraphMap, LoggedR1Env, write_json, append_json
+from .backend import BoundGraphMap, LoggedNavigationEnv, write_json, append_json
 from .memory import Memory
 from .planner import Planner, ModelRoutingError, image_content
 
@@ -26,17 +26,26 @@ from .planner import Planner, ModelRoutingError, image_content
 def prepare_clip(checkpoint):
     """Use the CLIP state contained in the evaluated checkpoint during construction."""
     import clip
-    cache=Path('work/gpt_vln/clip_checkpoint.pt')
+    import hashlib
+    import tempfile
+    digest = hashlib.sha256()
+    with open(checkpoint, 'rb') as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b''):
+            digest.update(chunk)
+    cache = Path('work/gpt_vln') / ('clip-' + digest.hexdigest() + '.pt')
     if not cache.exists():
-        state=torch.load(checkpoint,map_location='cpu')['state_dict']
-        prefix=next(key.split('rgb_encoder.model.')[0]+'rgb_encoder.model.'
-                    for key in state if 'rgb_encoder.model.' in key)
-        weights={key[len(prefix):]:value for key,value in state.items() if key.startswith(prefix)}
-        if not weights:
+        state = torch.load(checkpoint, map_location='cpu')['state_dict']
+        prefix = next((key.split('rgb_encoder.model.')[0] + 'rgb_encoder.model.'
+                       for key in state if 'rgb_encoder.model.' in key), None)
+        if prefix is None:
             raise RuntimeError('Checkpoint has no CLIP weights')
-        cache.parent.mkdir(parents=True,exist_ok=True)
-        torch.save(weights,str(cache))
-        del state,weights
+        weights = {k[len(prefix):]: v for k, v in state.items() if k.startswith(prefix)}
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=str(cache.parent)) as temp:
+            staged = Path(temp) / 'weights.pt'
+            torch.save(weights, str(staged))
+            staged.replace(cache)
+        del state, weights
     original=clip.load
     def load(name,device='cpu',**kwargs):
         if name=='ViT-B/32':
@@ -46,12 +55,12 @@ def prepare_clip(checkpoint):
     clip.load=load
 
 
-class ComparisonTrainer(RLTrainer):
+class NavigationTrainer(RLTrainer):
     def __init__(self,config,args):
         super().__init__(config)
         self.args=args
         self.output=Path(config.RESULTS_DIR)
-        self.planner=Planner(args.api_file,args.model,self.output) if args.mode=='gpt' else None
+        self.planner=Planner(args.api_file,args.model,self.output)
         self.episode_records={}
 
     def _initialize_policy(self,*args,**kwargs):
@@ -71,10 +80,7 @@ class ComparisonTrainer(RLTrainer):
         started=time.monotonic()
         before=set(self.stat_eps)
         usage_before=deepcopy(self.planner.stats) if self.planner else {}
-        if self.args.mode=='baseline':
-            super().rollout(mode,ml_weight,sample_ratio)
-        else:
-            self.gpt_rollout()
+        self.gpt_rollout()
         elapsed=time.monotonic()-started
         for episode_id in set(self.stat_eps)-before:
             usage={key:self.planner.stats[key]-usage_before[key] for key in usage_before} if self.planner else {
@@ -216,7 +222,7 @@ class ComparisonTrainer(RLTrainer):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--mode',choices=['baseline','gpt'],required=True)
+    parser.add_argument('--mode',choices=['gpt'],default='gpt')
     parser.add_argument('--gpu',type=int,default=1)
     parser.add_argument('--subset',default='gpt_vln/subset20.json')
     parser.add_argument('--model',default='gpt-6.2-sol')
@@ -233,14 +239,14 @@ def main():
     config.defrost()
     config.SIMULATOR_GPU_IDS=[args.gpu]; config.TORCH_GPU_IDS=[args.gpu]; config.TORCH_GPU_ID=args.gpu
     config.GPU_NUMBERS=1; config.NUM_ENVIRONMENTS=1; config.local_rank=0
-    config.ENV_NAME='LoggedR1Env'; config.EVAL.EPISODE_ID=ids; config.EVAL.EPISODE_COUNT=len(ids)
+    config.ENV_NAME='LoggedNavigationEnv'; config.EVAL.EPISODE_ID=ids; config.EVAL.EPISODE_COUNT=len(ids)
     config.EVAL.SPLIT='val_unseen'; config.EVAL.CKPT_PATH_DIR=checkpoint
     config.IL.back_algo='control'
     config.MODEL.pretrained_path='pretrained/r2r_rxr_ce/mlm.sap_habitat_depth/store2/model_step_367500.pt'
     config.RESULTS_DIR=str(output); config.TENSORBOARD_DIR=str(output/'tensorboard')
     config.CHECKPOINT_FOLDER=str(output/'checkpoints')
     config.freeze()
-    write_json(output/'manifest.json',{'subset':subset,'mode':args.mode,'model':args.model if args.mode=='gpt' else None,
+    write_json(output/'manifest.json',{'subset':subset,'mode':args.mode,'model':args.model,
                                       'checkpoint':checkpoint,'harness_version':'v0.1','parallelism':'1 GPU, 1 environment'})
     (output/'config.yaml').write_text(config.dump())
     seed=config.TASK_CONFIG.SEED
@@ -249,7 +255,7 @@ def main():
     torch.set_num_threads(1); torch.cuda.set_device(args.gpu)
     started=time.monotonic()
     prepare_clip(checkpoint)
-    trainer=ComparisonTrainer(config,args)
+    trainer=NavigationTrainer(config,args)
     try:
         trainer.eval()
     finally:

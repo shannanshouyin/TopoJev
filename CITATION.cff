@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Please cite the TopoJev software if you use this repository."
+type: software
+title: "TopoJev: A Training-Free Agent Harness for Embodied Navigation via Jev-Inspired Node Selection"
+authors:
+  - family-names: Peng
+    given-names: Jiankun
+  - family-names: Li
+    given-names: Yongheng
+  - family-names: Huang
+    given-names: Junjie
+  - family-names: Hu
+    given-names: Shuangshuang
+  - family-names: Tan
+    given-names: Jiyong
+  - family-names: Guo
+    given-names: Jianyuan
+repository-code: "https://github.com/shannanshouyin/TopoJev"
+license: MIT

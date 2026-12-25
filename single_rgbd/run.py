@@ -14,7 +14,7 @@ from vln_harness import runner as native
 from vln_harness import protocol
 from gpt_vln.backend import write_json, append_json
 from gpt_vln.memory import Memory
-from common import PROJECT, sha
+from common import PROJECT, sha, MODEL_ID
 from graph import ValidatedGraphMap
 from movement import recovery_for, filter_moves
 from harness_config import load_config, freeze_protocol
@@ -62,7 +62,7 @@ def route(graph, node, decision, tryout):
     return dict(action, cur_vp=node, back_path=[(vp,graph.node_pos[vp]) for vp in path], tryout=tryout)
 
 
-class SingleViewTrainer(native.ComparisonTrainer):
+class SingleViewTrainer(native.NavigationTrainer):
     def eval(self):
         # Base eval() would register 22 extra sensors. Enter native evaluation after that stage.
         self.world_size, self.local_rank = 1, 0
@@ -212,7 +212,7 @@ def main(argv=None):
     sources = {str(p.relative_to(PROJECT)):sha(p) for folder in ('single_rgbd','vln_harness','gpt_vln')
                for p in (PROJECT/folder).glob('*.py')}
     sources['vlnce_baselines/waypoint_pred/TRM_net.py'] = sha(PROJECT/'vlnce_baselines/waypoint_pred/TRM_net.py')
-    extra = dict(mode='single_rgbd', wp_version=args.wp_version, model='gpt-6.2-sol', initial_scan=args.initial_scan,
+    extra = dict(mode='single_rgbd', wp_version=args.wp_version, model=MODEL_ID, initial_scan=args.initial_scan,
                  max_turns=args.max_turns, sources=sources, native_config=protocol.config_signature(cfg),
                  checkpoint=checkpoint, assets=protocol.artifact_hashes(cfg, checkpoint),
                  task_assets=protocol.validate_task_assets(cfg, selected, ids))

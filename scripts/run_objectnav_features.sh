@@ -9,8 +9,8 @@ fi
 case "$1" in ovon|hm3d_v2) ;; *) echo "Only OVON and HM3D-v2 are enabled here" >&2; exit 2;; esac
 export BENCHMARK_RUN_ROOT="$(realpath -m -- "$2")"
 export BENCHMARK_GPU="${3:-${BENCHMARK_GPU:-4}}"
-export TOPOCOMPASS_PROJECT_ROOT="${TOPOCOMPASS_PROJECT_ROOT:-$repo_root}"
-export BENCHMARK_DATA_ROOT="${BENCHMARK_DATA_ROOT:-$TOPOCOMPASS_PROJECT_ROOT/data/benchmarks}"
+export TOPOJEV_PROJECT_ROOT="${TOPOJEV_PROJECT_ROOT:-$repo_root}"
+export BENCHMARK_DATA_ROOT="${BENCHMARK_DATA_ROOT:-$TOPOJEV_PROJECT_ROOT/data/benchmarks}"
 export BENCHMARK_HARNESS_CONFIG="${BENCHMARK_HARNESS_CONFIG:-$repo_root/configs/harness_features.json}"
 if [[ ! -f "$BENCHMARK_RUN_ROOT/${1}_subset.json" ]]; then
   echo "Prepare the fixed subset in RUN_ROOT first; see docs/HARNESS_FEATURES.md" >&2

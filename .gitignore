@@ -43,3 +43,13 @@ hm3d.txt
 experiences.jsonl
 /benchmarks/runs/
 *.log
+
+# Local datasets and credential files (also ignore symlinks)
+/data
+/pretrained
+api.*.txt
+!api.example.txt
+*.pem
+*.safetensors
+*.sqlite3
+/outputs/

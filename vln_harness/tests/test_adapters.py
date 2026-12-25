@@ -108,7 +108,7 @@ class Adapters(unittest.TestCase):
                     args=NS(benchmark=benchmark,gpu=0,languages=None,
                             features=dict(load_config(),movement_validation=movement,experience_mode=experience))
                     config,checkpoint=build_config(args,self.root)
-                    self.assertEqual(config.ENV_NAME,'ValidatedVLNEnv' if movement else 'LoggedR1Env')
+                    self.assertEqual(config.ENV_NAME,'ValidatedVLNEnv' if movement else 'LoggedNavigationEnv')
                     self.assertEqual(config.MODEL.task_type,benchmark)
                     self.assertEqual(config.TASK_CONFIG.SIMULATOR.TURN_ANGLE,15 if benchmark=='r2r' else 30)
                     self.assertEqual(config.TASK_CONFIG.SIMULATOR.RGB_SENSOR.HFOV,90 if benchmark=='r2r' else 63)
@@ -180,7 +180,7 @@ class Adapters(unittest.TestCase):
         def net(mode,**kwargs):
             if mode=='waypoint':return {'cand_angles':[[0.]],'cand_distances':[[1.]],'cand_img_idxes':[[0]]}
             return torch.ones((1,1,1)),torch.ones((1,1))
-        trainer=runner.ComparisonTrainer.__new__(runner.ComparisonTrainer)
+        trainer=runner.NavigationTrainer.__new__(runner.NavigationTrainer)
         trainer.output=self.root;trainer.envs=Vector();trainer.device=torch.device('cpu');trainer.obs_transforms=[]
         trainer.config=NS(IL=NS(loc_noise=.5,max_text_len=128,tryout=True),MODEL=NS(merge_ghost=True,consume_ghost=True),
             TASK_CONFIG=NS(TASK=NS(INSTRUCTION_SENSOR_UUID='instruction'),SIMULATOR=NS(RGB_SENSOR=NS(HFOV=90),HABITAT_SIM_V0=NS(ALLOW_SLIDING=True))))

@@ -50,9 +50,3 @@
 `legacy` 仍是每次请求固定注入，`on_demand` 仍是旧的模型主动 recall，均保留
 用于历史复现。旧模型主动模式的消融文件另存为
 `model_on_demand_both.json` / `model_on_demand_experience_only.json`。
-原始 V0 文件和旧实验部署不变，新协议必须使用新的实验输出目录。
-
-本轮只进行针对触发、重复注入、请求次数和模式兼容性的本地验证，不运行真实
-API 或导航评测。新服务器代码部署在
-`/data/pjk/benchmarks/harness_sparse_20261210`，对应入口为
-`run_vln_server.sh` 和 `run_objectnav_server.sh`，启动方式沿用各任务说明。

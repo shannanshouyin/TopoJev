@@ -4,7 +4,7 @@ import time
 import numpy as np
 from habitat_baselines.common.baseline_registry import baseline_registry
 from habitat.sims.habitat_simulator.actions import HabitatSimActions
-from gpt_vln.backend import LoggedR1Env, append_json, write_json
+from gpt_vln.backend import LoggedNavigationEnv, append_json, write_json
 from .control import execute_route
 
 
@@ -44,7 +44,7 @@ class NativePrimitives:
 
 
 @baseline_registry.register_env(name='ValidatedVLNEnv')
-class ValidatedVLNEnv(LoggedR1Env):
+class ValidatedVLNEnv(LoggedNavigationEnv):
     def __init__(self, config, dataset=None):
         super().__init__(config, dataset)
         self.harness_config = json.loads(config.HARNESS_OPTIONS)

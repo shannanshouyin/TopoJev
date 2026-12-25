@@ -92,7 +92,7 @@ def projected_depths(relative):
 
 
 def combine_logits(native, calibrated):
-    """Pool two predictions from the same frozen model before R1's usual top-5 NMS."""
+    """Pool two predictions from the same frozen model before the usual top-5 NMS."""
     from vlnce_baselines.waypoint_pred.utils import nms
     native = native.masked_fill(~torch.isfinite(calibrated), -float('inf'))
     base = native.flatten(1).log_softmax(1).reshape_as(native)
@@ -127,7 +127,7 @@ def mask_predictor(predictor, observed, sweep, original_depth=None):
         if not sweep:
             allowed = allowed & (((bins*3+180)%360-180).abs() <= HFOV/2)
         if not bool(allowed.any()):
-            # R1 softmax cannot consume an all -inf heatmap. Drop its placeholders
+            # The softmax cannot consume an all -inf heatmap. Drop its placeholders
             # before graph insertion, leaving historical frontiers available.
             return torch.zeros_like(logits)
         logits = logits.masked_fill(~allowed[None,:,None], -float('inf'))

@@ -1,1 +1,1 @@
-"""GPT navigation with an unchanged ETP-R1 comparison policy."""
+"""Base agent for online graph navigation and visual memory."""

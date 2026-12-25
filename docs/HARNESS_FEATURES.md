@@ -1,18 +1,6 @@
 # Measured movement and scoped on-demand experience
 
-**2026-12-10 default update:** feature launchers now select `experience_mode=sparse`.
-The framework supplies training rules before the first GPT navigation decision and
-before the next GPT decision after **every failed movement**, with no per-episode
-trigger cap or cooldown. This is local retrieval/injection in the existing request,
-not a model-generated `recall` call. See [SPARSE_EXPERIENCE.md](SPARSE_EXPERIENCE.md).
-The `on_demand` sections below describe the retained historical model-led mode.
-
-
-Implemented for HM3D-v2 / OVON and the independent R2R / RxR entrypoint;
-see [VLN_HARNESS_FEATURES.md](VLN_HARNESS_FEATURES.md) for native task details. This is an opt-in extension;
-`gpt_vln/` (original R2R V0), existing results and their frozen source snapshots
-are unchanged. Original R2R V0 does not change; `vln_harness` opts into the same tools. No experiment is launched
-by installing this code. No new package dependency or training is required.
+The [report presets](SETUP.md#evaluation-presets) turn off retrieval. The lower-level feature scripts default to sparse retrieval using an external training library. See the [VLN protocol](VLN_HARNESS_FEATURES.md) and [retrieval options](SPARSE_EXPERIENCE.md).
 
 ## Independent switches
 
@@ -109,21 +97,21 @@ Prepare one benchmark per new run root with the existing subset script. Example
 from the repository root, after installing the data/environments/library:
 
 ```bash
-export BENCHMARK_DATA_ROOT=/data/pjk/benchmarks
-export TOPOCOMPASS_PROJECT_ROOT=/home/pjk/ETP-R1
-export ETP_BACKEND_PYTHON=/data/pjk/benchmarks/envs/etp_backend/bin/python
-export OBJECTNAV_PYTHON=/data/pjk/benchmarks/envs/ovon/bin/python
+export BENCHMARK_DATA_ROOT="$PWD"/data/benchmarks
+export TOPOJEV_PROJECT_ROOT="$PWD"
+export WAYPOINT_PYTHON="$PWD"/data/benchmarks/envs/waypoint_backend/bin/python
+export OBJECTNAV_PYTHON="$PWD"/data/benchmarks/envs/ovon/bin/python
 python scripts/prepare_benchmark_subset.py --benchmark hm3d_v2 \
-  --data-root "$BENCHMARK_DATA_ROOT" --run-root /data/pjk/benchmarks/runs/hm3d_features_NEW
-bash scripts/run_objectnav_features.sh hm3d_v2 /data/pjk/benchmarks/runs/hm3d_features_NEW 4
+  --data-root "$BENCHMARK_DATA_ROOT" --run-root "$PWD"/data/benchmarks/runs/hm3d_features_NEW
+bash scripts/run_objectnav_features.sh hm3d_v2 "$PWD"/data/benchmarks/runs/hm3d_features_NEW 4
 ```
 
 Replace `hm3d_v2` with `ovon` and use another run root for OVON. Configure your
 existing proxy environment as needed. Credentials are read only from the project
-`api.txt`, never bundled. `TOPOCOMPASS_PROJECT_ROOT` also controls backend weight
+`api.txt`, never bundled. `TOPOJEV_PROJECT_ROOT` also controls backend weight
 and CLIP-cache paths. On another machine omit that override to use this checkout.
 By default the library is at
-`$TOPOCOMPASS_PROJECT_ROOT/data/logs/gt_english_v1_20261206/library`; an absolute
+`$TOPOJEV_PROJECT_ROOT/data/logs/gt_english_v1_20261206/library`; an absolute
 `library_root` in the JSON overrides it.
 
 The runner retains the shared navigation lock, GPU-memory wait, API retries,
@@ -151,9 +139,3 @@ lookup loops, no automatic rule re-injection, manifest isolation, and the shared
 runner executing a blocked move followed by STOP. Six existing experience tests
 and the original graph-predecessor regression are retained. Actual gateway
 acceptance of the extended schema and navigation performance require a pilot run.
-
-Server installation for this session: `/data/pjk/benchmarks/harness_features_20261208`.
-Its `run_server.sh BENCHMARK RUN_ROOT GPU` wrapper sets the existing local project,
-data and Python paths. It still requires a prepared fresh subset directory and an
-explicit invocation. Installation did not start any evaluation. Validation record:
-[`harness_features_validation.json`](harness_features_validation.json).
