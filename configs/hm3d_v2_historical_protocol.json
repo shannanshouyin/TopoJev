@@ -4,7 +4,7 @@
   "episodes": 20,
   "seed": 20261207,
   "model": "gpt-6.2-sol",
-  "experience": "none; existing V0-style object-navigation harness with graph predecessor correction",
+  "harness": "V0-style object navigation with graph predecessor correction",
   "gpu": "auto",
   "shared_gpu_lock": "${BENCHMARK_DATA_ROOT}/runs/navigation.lock",
   "success": "STOP and geodesic distance to valid goal viewpoints < 1.0 m",

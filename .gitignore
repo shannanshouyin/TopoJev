@@ -34,13 +34,12 @@ work/
 *.local.json
 .venv/
 
-# Generated experience data and benchmark runtime artifacts
+# Local databases and benchmark runtime artifacts
 *.sqlite
 *.sqlite-*
 *.db
 .matterport.env
 hm3d.txt
-experiences.jsonl
 /benchmarks/runs/
 *.log
 

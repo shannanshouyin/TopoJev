@@ -8,8 +8,7 @@ import torch.nn.functional as F
 from gpt_vln.memory import Memory
 from gpt_vln.backend import append_json, write_json, serializable
 from vendor.graph_utils import heading_from_quaternion
-from experience import FeaturePlanner
-from planner import OperationalError, image_content
+from planner import FeaturePlanner, OperationalError, image_content
 from .camera import HFOV, SCAN_STEP, TURN_ANGLES, check_frame, save_pair, restrict_predictor, wrap
 
 

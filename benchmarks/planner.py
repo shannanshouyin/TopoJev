@@ -70,9 +70,6 @@ class Planner:
  def decide(self,step,messages):
   payload={'model':MODEL_ID,'instructions':self.instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'navigation_action','strict':True,'schema':getattr(self,'schema',SCHEMA)}}}
   return self._request_json(step,payload,self.validate_decision,'navigation')
- def review_completion(self,step,messages,instructions,schema,validator):
-  payload={'model':MODEL_ID,'instructions':instructions,'input':messages,'max_output_tokens':2048,'text':{'format':{'type':'json_schema','name':'completion_review','strict':True,'schema':schema}}}
-  return self._request_json(step,payload,validator,'completion_review')
  def _request_json(self,step,payload,validator,request_kind):
   failures=0;format_failures=0
   while True:
@@ -119,3 +116,51 @@ class Planner:
    delay=retry_delay if retry_delay is not None else min(300,30*failures)
    wait_file='response_format_wait.json' if retry_delay is not None else 'network_wait.json'
    write(self.output/wait_file,{'step':step,'failures':format_failures if retry_delay is not None else failures,'retry_seconds':delay});time.sleep(delay)
+
+
+class FeaturePlanner(Planner):
+    '''Apply the selected instruction and movement settings to the navigation policy.'''
+
+    def __init__(self, benchmark, output, config):
+        super().__init__(benchmark, output)
+        self.skill_manifest = None
+        self.task_representation = None
+        if config.get('skill_mode', 'off') == 'full':
+            if benchmark not in ('r2r', 'rxr'):
+                raise ValueError('Skill ablation requires VLN')
+            from skill_guidance import bundle
+            prompt, self.skill_manifest = bundle(Path(__file__).resolve().parent.parent/'skills/vln-instruction-guidance')
+            self.instructions += prompt
+            write(self.output/'skill_manifest.json', self.skill_manifest)
+            (self.output/'skill_prompt.txt').write_text(prompt)
+        if config.get('skill_mode', 'off') == 'structured':
+            if benchmark not in ('r2r', 'rxr'):
+                raise ValueError('Structured skill requires VLN')
+            from task_representation import TASK_SCHEMA
+            if config.get('skill_version') == '2.1':
+                from skill21 import TaskRepresentation, PROMPT, manifest
+            else:
+                from task_representation import TaskRepresentation, PROMPT, manifest
+            self.task_representation = TaskRepresentation(self.output)
+            self.schema = TASK_SCHEMA
+            self.instructions += PROMPT
+            self.skill_manifest = manifest()
+            write(self.output/'skill_manifest.json', self.skill_manifest)
+            (self.output/'skill_prompt.txt').write_text(PROMPT)
+        if config['movement_validation']:
+            self.instructions += ('\nMovement receipts report measured execution, not task success. '
+                                  'A blocked/partial route was aborted; use the new observation to reconsider. '
+                                  'Suppressed move IDs are temporarily illegal from this approach.')
+            if config.get('mv_version') == '2.0':
+                from movement_v2 import PROMPT as movement_prompt
+                self.instructions += movement_prompt
+
+    def validate_decision(self, decision):
+        if self.task_representation is not None:
+            if not isinstance(decision, dict) or set(decision) != {'action', 'node_id', 'task_state'}:
+                raise OperationalError('Invalid task-state action schema')
+            return Planner.validate_decision(self, {key: decision[key] for key in ('action', 'node_id')})
+        return super().validate_decision(decision)
+
+    def close(self):
+        self.session.close()

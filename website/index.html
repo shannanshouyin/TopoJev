@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TopoJev — Training-Free Embodied Navigation</title>
+<meta name="description" content="Explore TopoJev through four synchronized navigation replays, an interactive method overview and embodied navigation results.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="routes.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.2c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.46-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11.2 11.2 0 0 1 5.8 0c2.21-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.46-2.72 5.44-5.3 5.73.42.36.79 1.06.79 2.15v3.22c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#project"><img src="mark.svg" alt="">TopoJev</a>
+    <nav id="sections">
+      <a href="#project" data-zh="主页">Overview</a>
+      <a href="#demos" data-zh="演示">Demos</a>
+      <a href="#method" data-zh="方法">Method</a>
+      <a href="#results" data-zh="结果">Results</a>
+      <a href="#citation" data-zh="引用">Citation</a>
+    </nav>
+    <div class="utilities">
+      <button id="language"><svg><use href="#globe"/></svg><span data-zh="EN">中文</span></button>
+      <a class="git" href="https://github.com/shannanshouyin/TopoJev" aria-label="GitHub"><svg><use href="#github"/></svg></a>
+      <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="sections"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></svg></button>
+    </div>
+  </div>
+</header>
+<main>
+<section id="project">
+  <div class="wrap hero">
+    <div class="intro">
+      <div class="kicker" data-zh="具身导航研究">Embodied navigation</div>
+      <h1>TopoJev</h1>
+      <p class="subtitle" data-zh="基于 Jev 式节点选择的&#10;免训练具身导航智能体框架">A Training-Free Agent Harness for Embodied Navigation via Jev-Inspired Node Selection</p>
+      <div class="authors">Jiankun Peng <i>·</i> Yongheng Li <i>·</i> Junjie Huang<br>Shuangshuang Hu <i>·</i> Jiyong Tan <i>·</i> Jianyuan Guo</div>
+      <div class="actions">
+        <button class="btn solid" id="watch"><svg><use href="#play"/></svg><span data-zh="观看演示">Watch demo</span></button>
+        <a class="btn" href="https://github.com/shannanshouyin/TopoJev"><svg><use href="#github"/></svg><span data-zh="源代码">Code</span><svg class="small"><use href="#external"/></svg></a>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="model">
+        <img src="media/hero.webp" fetchpriority="high" width="1434" height="990" alt="Cutaway view of the apartment in episode 655">
+        <svg id="heroRoute" class="trace" aria-hidden="true"></svg>
+        <div class="tag start" data-zh="起点">Start</div><div class="tag end" data-zh="停靠点">Stop</div>
+      </div>
+      <div class="monitor">
+        <button id="enlarge" aria-label="Open episode 655"><video id="preview" muted loop playsinline poster="media/655.jpg" preload="none" src="media/655.mp4"></video><svg><use href="#expand"/></svg></button>
+        <div class="monitorInfo"><span>EP. 655</span><button id="toggle" aria-label="Play"><svg><use href="#play"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="demos" class="wrap block">
+  <div class="sectionHead">
+    <h2 data-zh="导航回放">Navigation replays</h2>
+    <span class="mono"><b></b> R2R-CE &nbsp; / &nbsp; VAL UNSEEN</span>
+  </div>
+  <div id="gallery"></div>
+  <p class="note" data-zh="这四条成功案例选自 Native100。视频根据真实动作日志在 Habitat 中重渲染，镜头在记录的位姿之间插值。俯视图仅供展示。">Four selected successes from Native100. Habitat re-renders each route with camera interpolation between logged poses. The overhead maps are for display only.</p>
+</section>
+<section id="method" class="tinted">
+  <div class="wrap block">
+    <div class="kicker" data-zh="方法">Method</div>
+    <h2 data-zh="智能体如何选择下一站">How TopoJev navigates</h2>
+    <div class="explain">
+      <div id="concepts"></div>
+      <button id="plate" aria-label="Expand figure"><img loading="lazy" src="../assets/architecture.png" alt="TopoJev architecture"><svg><use href="#expand"/></svg></button>
+    </div>
+  </div>
+</section>
+<section id="results" class="wrap block">
+  <div class="kicker" data-zh="实验结果">Results</div>
+  <h2 data-zh="导航表现">Navigation performance</h2>
+  <div id="scores"></div>
+  <div class="resultBar"><div id="splits"></div><a class="download" href="../docs/results.csv" download><span data-zh="下载 CSV">Download CSV</span> ↓</a></div>
+  <div class="scroll"><table><thead><tr><th data-zh="配置">Configuration</th><th data-zh="任务数">Episodes</th><th>NE ↓</th><th>OSR ↑</th><th>SR ↑</th><th>SPL ↑</th><th>nDTW ↑</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="scope"></p>
+  <details><summary data-zh="指标说明">Metric definitions</summary><p class="note" data-zh="NE 为最终导航误差（米），OSR 衡量是否曾到达成功范围，SR 为最终成功率，SPL 为按路径长度加权的成功率，nDTW 为轨迹与参考路径的归一化相似度。除 NE 外，均以百分比表示。">NE is final geodesic error in meters. OSR measures entry into the success region at any point. SR measures final success. SPL weights success by path efficiency. nDTW measures agreement with the reference path. All except NE are percentages.</p></details>
+</section>
+<section id="citation" class="tinted">
+  <div class="wrap block">
+    <div class="sectionHead"><h2 data-zh="引用项目">Citation</h2><button id="copyBib" class="btn"><svg><use href="#copy"/></svg><span data-zh="复制 BibTeX">Copy BibTeX</span></button></div>
+    <pre><code>@software{topojev,
+  title  = {{TopoJev}: A Training-Free Agent Harness for Embodied Navigation via {Jev}-Inspired Node Selection},
+  author = {Peng, Jiankun and Li, Yongheng and Huang, Junjie and Hu, Shuangshuang and Tan, Jiyong and Guo, Jianyuan},
+  url    = {https://github.com/shannanshouyin/TopoJev}
+}</code></pre>
+  </div>
+</section>
+</main>
+<footer class="wrap bar"><a class="brand" href="#project"><img src="mark.svg" alt="">TopoJev</a><span>Matterport3D · Habitat · VLN-CE</span><a href="#project"><span data-zh="回到顶部">Back to top</span> ↑</a></footer>
+<dialog id="replay" aria-labelledby="replayName">
+  <div class="dialogTop"><div><small class="mono" id="episode"></small><h3 id="replayName"></h3></div><button data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+  <div class="player">
+    <video id="movie" controls playsinline muted preload="none"></video>
+    <aside>
+      <div class="plan"><img alt="Overhead map"><svg class="trace" id="progressMap" aria-hidden="true"></svg></div>
+      <p class="hint" data-zh="点击地图节点，跳转至对应画面">Select a map node to jump to that moment</p>
+      <div id="readout" class="mono"></div>
+      <div id="instruction"></div>
+    </aside>
+  </div>
+  <div class="dialogBottom"><p id="finding"></p><button id="next"><span data-zh="下一条">Next replay</span> →</button></div>
+</dialog>
+<dialog id="figure" aria-label="Figure"><button data-close aria-label="Close"><svg><use href="#close"/></svg></button><img alt="Expanded figure"></dialog>
+</body>
+</html>

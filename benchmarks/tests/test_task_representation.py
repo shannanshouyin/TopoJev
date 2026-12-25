@@ -4,8 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from planner import Planner
-from experience import FeaturePlanner
+from planner import FeaturePlanner, Planner
 from decision import choose
 from task_representation import TaskRepresentation, clauses
 
@@ -47,7 +46,7 @@ class RepresentationTests(unittest.TestCase):
                 p.instructions='Base prompt';p.output=Path(output);p.seq=0;p.base='https://unused.invalid';p.key='dummy'
                 p.usage={k:0 for k in ['requests','input_tokens','output_tokens','total_tokens','cached_input_tokens','reasoning_tokens','failed_requests','requests_without_usage','api_seconds']}
             with patch.object(Planner,'__init__',init):
-                p=FeaturePlanner('r2r',root,{'skill_mode':'structured','experience_mode':'off','movement_validation':False,'arrival_tolerance_m':.35})
+                p=FeaturePlanner('r2r',root,{'skill_mode':'structured','movement_validation':False,'arrival_tolerance_m':.35})
             captures=[];reply={'action':'move','node_id':'g1','task_state':update('c1','uncertain',['obs:0'])}
             class Response:
                 ok=True;status_code=200
@@ -71,7 +70,6 @@ class RepresentationTests(unittest.TestCase):
             ctx=json.loads(captures[1]['input'][0]['content'][2]['text'])['task_representation']
             self.assertEqual(ctx['active_clause_id'],'c1')
             self.assertLessEqual(len(ctx['bound_constraints']),2)
-            self.assertIsNone(p.experience.library)
             self.assertNotIn('Rule ID:',captures[0]['instructions'])
             record=json.loads((root/'api/00002.json').read_text())
             self.assertLessEqual(len(record['skill_active_rule_ids']),2)

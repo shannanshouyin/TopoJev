@@ -1,6 +1,6 @@
 # HM3D-v2 and HM3D-OVON
 
-The [ObjectNav runner](../benchmarks/run_benchmark.py) supports HM3D-v2 and HM3D-OVON. It separates perception, simulator control and task scoring. This guide covers the two published pilot manifests. To enable 3D movement validation without an experience library, add `--harness-config configs/harness_ablation/movement_only.json` to a direct worker command. See [optional features](HARNESS_FEATURES.md).
+The [ObjectNav runner](../benchmarks/run_benchmark.py) supports HM3D-v2 and HM3D-OVON. It separates perception, simulator control and task scoring. This guide covers the two published pilot manifests. To enable 3D movement validation, add `--harness-config configs/harness_ablation/movement_only.json` to a direct worker command.
 
 | Setting | HM3D-v2 | HM3D-OVON |
 |---|---|---|
@@ -112,8 +112,7 @@ BENCHMARK_GPU=0 conda run -n ovon python benchmarks/run_benchmark.py --benchmark
 ```
 
 The two ObjectNav workers share `$BENCHMARK_DATA_ROOT/runs/navigation.lock` and run
-serially. GT R2R uses separate per-GPU locks and checks the live HM3D status under
-HM3D_RUN_ROOT; set that variable to the HM3D run directory in the GT launch shell.
+serially.
 Resource checks do not provide an exclusive GPU reservation against other jobs.
 
 ## Output and resume

@@ -61,9 +61,9 @@ class ClientTests(unittest.TestCase):
  def test_malformed_http_body_retries(self):
   self.assertEqual(self.run_replies([(200,ValueError('bad JSON')),(200,response())]),ACTION)
   self.assertEqual(self.p.usage['requests_without_usage'],1)
- def test_schema_failure_retries_and_accounts_review_kind(self):
-  self.assertEqual(self.run_replies([(200,response([message({'action':'bad'})])),(200,response())],kind='completion_review'),ACTION)
-  self.assertEqual(self.p.usage_by_kind['completion_review']['total_tokens'],24)
+ def test_schema_failure_retries_and_accounts_navigation_kind(self):
+  self.assertEqual(self.run_replies([(200,response([message({'action':'bad'})])),(200,response())],kind='navigation'),ACTION)
+  self.assertEqual(self.p.usage_by_kind['navigation']['total_tokens'],24)
  def test_incomplete_response_retries(self):
   d=response();d['status']='incomplete'
   self.assertEqual(self.run_replies([(200,d),(200,response())]),ACTION)

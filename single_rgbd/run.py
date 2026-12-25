@@ -200,7 +200,7 @@ def main(argv=None):
     fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
     preset = 'skill21_movement.json' if args.skill_version == '2.1' else 'structured_skill_movement.json'
     args.features = load_config(PROJECT/'configs/harness_ablation'/preset,
-                                True, 'off', False, args.mv_version)
+                                movement_validation=True, mv_version=args.mv_version)
     cfg, checkpoint = configure(args, root)
     selected, selection = protocol.select_episodes(cfg, 'r2r', None)
     ids = protocol.validate_subset(args.subset,selected)

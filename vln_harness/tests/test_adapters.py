@@ -11,8 +11,7 @@ from vln_harness.control import execute_route
 from vln_harness.environment import ValidatedVLNEnv, NativePrimitives
 from vln_harness.protocol import build_config, select_episodes, validate_subset, aggregate_results, config_signature
 from harness_config import load_config
-from experience import FeaturePlanner, ExperienceStore
-from planner import Planner, OperationalError
+from planner import FeaturePlanner, Planner, OperationalError
 from habitat.sims.habitat_simulator.actions import HabitatSimActions as Actions
 
 
@@ -104,9 +103,9 @@ class Adapters(unittest.TestCase):
     def test_independent_switches_and_native_configs(self):
         for benchmark in ('r2r','rxr'):
             for movement in (False,True):
-                for experience in ('off','on_demand'):
+                for skill in ('off','structured'):
                     args=NS(benchmark=benchmark,gpu=0,languages=None,
-                            features=dict(load_config(),movement_validation=movement,experience_mode=experience))
+                            features=dict(load_config(),movement_validation=movement,skill_mode=skill))
                     config,checkpoint=build_config(args,self.root)
                     self.assertEqual(config.ENV_NAME,'ValidatedVLNEnv' if movement else 'LoggedNavigationEnv')
                     self.assertEqual(config.MODEL.task_type,benchmark)
@@ -171,7 +170,6 @@ class Adapters(unittest.TestCase):
             def pause_at(self,index):self.paused=True
         class FakePlanner:
             def __init__(self,benchmark,root,config):
-                self.mode=config['experience_mode'];self.experience=ExperienceStore(root,None)
                 self.usage={'requests':0};self.snapshots=[]
             def decide(self,step,messages):
                 self.usage['requests']+=1
@@ -202,14 +200,13 @@ class Adapters(unittest.TestCase):
 
     def test_usage_includes_archived_attempts(self):
         episode=self.root/'episodes/1';episode.mkdir(parents=True)
-        (episode/'result.json').write_text(json.dumps({'episode_id':'1','metrics':{'success':1.},'episode_wall_seconds':2.,'experience_usage':{'queries':1}}))
+        (episode/'result.json').write_text(json.dumps({'episode_id':'1','metrics':{'success':1.},'episode_wall_seconds':2.}))
         (episode/'usage.json').write_text('{"requests":2,"total_tokens":200}')
         old=self.root/'incomplete_attempts/one/episodes/1';old.mkdir(parents=True)
         (old/'usage.json').write_text('{"requests":1,"total_tokens":100}')
         result=aggregate_results(self.root,['1','2'])
         self.assertEqual(result['completed'],1);self.assertFalse(result['complete'])
         self.assertEqual(result['actual_usage']['total_tokens'],300)
-        self.assertEqual(result['experience_usage']['queries'],1)
 
 
 if __name__=='__main__':unittest.main()

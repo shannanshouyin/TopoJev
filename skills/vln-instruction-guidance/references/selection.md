@@ -68,7 +68,7 @@ Rule ID: `decision_conjunctive_landmarks`
 
 **Guidance:** Check the named features together before choosing the candidate; a shared feature alone cannot resolve competing candidates.
 
-**Limitation:** Use only features named in the current instruction, not objects from a retrieved training example.
+**Limitation:** Use only features named in the current instruction.
 
 **Required evidence:**
 

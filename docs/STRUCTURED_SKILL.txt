@@ -1,8 +1,8 @@
 skill2.0 — Structured skill representation — 2026-12-13
 
-Configuration: skill_mode=structured, experience_mode=off. Movement validation
-remains an independent switch. Runtime skill_mode=structured identifies skill2.0.
-The requested same-100 R2R evaluations use independent output roots and GPUs.
+Use skill_mode=structured with skill_version=2.0 or 2.1. The versions share
+the same clause tracking and differ in how they resolve visual evidence IDs.
+Movement validation remains an independent switch.
 
 Representation changes
 1. Segment the current instruction into literal clause spans with stable IDs.
@@ -11,7 +11,7 @@ Representation changes
 2. Bind at most two conditional skill contracts to the current clause and, for
    ordered transitions, adjacent clauses. Contract fields are condition,
    completion_evidence, avoid and exact related clause IDs. All objects/directions
-   come from the current instruction; no training scene examples are retrieved.
+   come from the current instruction.
 3. Carry active_clause_id, progress_assessments and goal_assessment across requests.
    The model reports updates alongside its normal move/inspect/stop action in the
    same response. No additional planning/verification API round trip is added.
@@ -43,13 +43,13 @@ api/*.json: catalog rule count plus actual skill_active_rule_ids for that reques
 skill_manifest.json: fixed prompt and representation-code hashes.
 
 Compatibility
-Off/full/sparse historical deployments remain untouched. Structured mode changes
+Structured mode changes
 the model JSON schema to action, node_id, task_state; host execution still reads
 only action/node_id. Schema acceptance is checked using the first actual evaluation requests. New output
 roots are required; old experiments must never resume under this deployment.
 R2R/RxR entrypoints support the new mode. Clause patterns are English; non-English
 instructions retain literal state tracking but English contract matching is not
-claimed effective. ObjectNav is excluded. No original GT-library rebuild is claimed.
+claimed effective. ObjectNav is excluded.
 
 Checks performed
 Two focused CPU checks in Python 3.7: atomic evidence validation/revisable progress,

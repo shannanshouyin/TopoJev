@@ -13,7 +13,7 @@ export TOPOJEV_PROJECT_ROOT="${TOPOJEV_PROJECT_ROOT:-$repo_root}"
 export BENCHMARK_DATA_ROOT="${BENCHMARK_DATA_ROOT:-$TOPOJEV_PROJECT_ROOT/data/benchmarks}"
 export BENCHMARK_HARNESS_CONFIG="${BENCHMARK_HARNESS_CONFIG:-$repo_root/configs/harness_features.json}"
 if [[ ! -f "$BENCHMARK_RUN_ROOT/${1}_subset.json" ]]; then
-  echo "Prepare the fixed subset in RUN_ROOT first; see docs/HARNESS_FEATURES.md" >&2
+  echo "Prepare the fixed subset in RUN_ROOT first; see docs/BENCHMARKS.md" >&2
   exit 2
 fi
 exec "${OBJECTNAV_PYTHON:-$BENCHMARK_DATA_ROOT/envs/ovon/bin/python}" \

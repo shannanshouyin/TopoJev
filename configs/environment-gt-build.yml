@@ -1,7 +1,0 @@
-name: gt_build
-channels:
-  - conda-forge
-dependencies:
-  - python=3.9
-  - requests=2.31.0
-  - sqlite

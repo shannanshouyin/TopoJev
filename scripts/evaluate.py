@@ -46,7 +46,6 @@ def command(argv=None):
         module = 'vln_harness.rxr_tryout' if args.preset == 'rxr-tryout' else 'vln_harness.runner'
         cmd = [sys.executable, '-m', module, '--benchmark', dataset,
                '--harness-config', 'configs/harness_ablation/' + config + '.json',
-               '--experience-mode', 'off', '--completion-review', 'off',
                '--movement-validation', 'on' if mv else 'off']
         if mv:
             cmd.extend(['--mv-version', mv])

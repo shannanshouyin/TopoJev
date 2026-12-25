@@ -21,8 +21,8 @@ export PYTHONPATH="$PWD" LD_LIBRARY_PATH="$CONDA_PREFIX/lib:${LD_LIBRARY_PATH:-}
 export TOPOJEV_PROJECT_ROOT="$PWD" BENCHMARK_HARNESS_CONFIG="$PWD/configs/harness_features.json"
 python -m vln_harness.rxr_tryout --benchmark rxr --languages en-US \
   --harness-config configs/harness_ablation/skill21_movement.json \
-  --movement-validation on --mv-version 1.0 --experience-mode off \
-  --completion-review off --gpu 0 --subset work/rxr_tryout_example/ids.json \
+  --movement-validation on --mv-version 1.0 \
+  --gpu 0 --subset work/rxr_tryout_example/ids.json \
   --output work/rxr_tryout_example/results --check-only
 ```
 

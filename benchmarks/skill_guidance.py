@@ -1,4 +1,4 @@
-"""Explicit full-skill prompt compilation; no retrieval, API or evaluation GT."""
+"""Compile the 18 RouteSkills rules for the full-context ablation."""
 import hashlib
 import re
 from pathlib import Path
@@ -14,7 +14,7 @@ def bundle(root):
     header = """
 
 NAVIGATION SKILL: vln-instruction-guidance (full-context evaluation).
-All four rule sections are supplied below; no file-reading or recall action is needed.
+All four rule sections are supplied below.
 Select guidance by the active instruction clause, observations and measured execution.
 Apply a rule only when its condition holds and its required evidence is available;
 otherwise apply none. Physical failure alone does not establish a semantic match.

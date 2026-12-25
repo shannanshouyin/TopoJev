@@ -1,5 +1,4 @@
-"""CPU regressions: physical receipts, bounded retrieval, and resume isolation."""
-import copy
+"""CPU regressions: physical receipts and resume isolation."""
 import json
 import math
 import sys
@@ -12,10 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from movement import move_checked, execute_checked, FailedMoves
 from graph import BoundGraphMap, ValidatedGraphMap
-from experience import ExperienceStore, FeaturePlanner, RECALL_SCHEMA, valid_recall
-from planner import Planner, SCHEMA, OperationalError
 from harness_config import load_config, freeze_protocol
-from run_benchmark import choose, run_case
+from run_benchmark import run_case
 
 
 class Sim:
@@ -36,13 +33,6 @@ class Sim:
     def stop_stage(self):
         if self.steps >= self.budget: return False
         self.steps += 1; self.stops += 1; self.stage += 1; self.done = True; return True
-
-
-class Library:
-    def __init__(self): self.calls = []
-    def search(self, query, **kwargs):
-        self.calls.append((query, kwargs))
-        return [{'id':'train_only', 'condition':'visible door', 'action':'check doorway', 'caveat':'not a goal', 'theme':'door'}]
 
 
 def add(graph, prev, name, point, targets=()):
@@ -103,53 +93,6 @@ class Features(unittest.TestCase):
         self.assertEqual(failures.suppressed(g,np.zeros(3),99),['regenerated'])
         self.assertEqual(failures.suppressed(g,np.array([2,0,0]),99),[])
 
-    def test_scopes_no_gt_leak_and_cache(self):
-        library=Library(); store=ExperienceStore(self.root,library)
-        self.assertEqual(library.calls,[])
-        store.record({'action':'move','target_node_id':'g1','execution_status':'blocked',
-                      'distance_to_goal':.1,'success':True,'goal_position':[1,2,3]},0)
-        req={'scope':'episode_memory','query':'blocked','limit':3}
-        result=store.query(req,1); text=json.dumps(result)
-        self.assertNotIn('distance_to_goal',text); self.assertNotIn('goal_position',text)
-        self.assertEqual(result['records'][0]['task_success'],'unknown'); self.assertEqual(library.calls,[])
-        req={'scope':'training_prior','query':'door','limit':3}
-        store.query(req,1); store.query(req,2)
-        self.assertEqual(len(library.calls),1); self.assertEqual(store.stats['cache_hits'],1)
-        other=ExperienceStore(self.root/'other',library)
-        self.assertEqual(other.query({'scope':'episode_memory','query':'blocked','limit':3},0)['records'],[])
-        self.assertLessEqual(sum(len(json.dumps(r)) for r in result['records']),4200)
-
-    def test_recall_bounds_and_schema(self):
-        d={'action':'recall','node_id':'','memory_request':{'scope':'episode_memory','query':'blocked','limit':1}}
-        self.assertTrue(valid_recall(d))
-        for limit in [0,4,True]:
-            d['memory_request']['limit']=limit; self.assertFalse(valid_recall(d))
-        self.assertNotIn('recall',SCHEMA['properties']['action']['enum'])
-        self.assertIn('recall',RECALL_SCHEMA['properties']['action']['enum'])
-
-    def test_choose_recall_then_move_and_enforce_call_limit(self):
-        class FakePlanner:
-            mode='on_demand'
-            def __init__(self,root,decisions):
-                self.experience=ExperienceStore(root,Library()); self.decisions=iter(decisions); self.inputs=[]
-            def decide(self,step,messages):
-                self.inputs.append(copy.deepcopy(messages)); return next(self.decisions)
-        class Memory:
-            root=self.root
-        panorama=self.root/'image.jpg'; panorama.write_bytes(b'fake')
-        snapshot={'instruction':'Find a chair.','legal_move_ids':['g0'],'legal_stop_ids':['0'],'legal_inspect_ids':[]}
-        recall={'action':'recall','node_id':'','memory_request':{'scope':'training_prior','query':'visible door','limit':1}}
-        move={'action':'move','node_id':'g0','memory_request':None}
-        planner=FakePlanner(self.root,[recall,move,move])
-        self.assertEqual(choose(planner,Memory(),snapshot,panorama,0),move)
-        self.assertEqual(planner.experience.stats['queries'],1)
-        self.assertIn('train_only',json.dumps(planner.inputs[1]))
-        choose(planner,Memory(),snapshot,panorama,1)
-        self.assertNotIn('train_only',json.dumps(planner.inputs[2]))
-        planner=FakePlanner(self.root,[recall]*4)
-        with self.assertRaises(OperationalError): choose(planner,Memory(),snapshot,panorama,2)
-        self.assertEqual(planner.experience.stats['queries'],2)
-
     def test_manifest_rejects_mixed_resume_and_historical_results(self):
         subset=self.root/'subset.json'; subset.write_text('{"cases":[]}')
         root=self.root/'run'; root.mkdir()
@@ -171,17 +114,16 @@ class Features(unittest.TestCase):
             def results(self): return {'success':0.0}
             def close(self): pass
         class FakePlanner:
-            mode='on_demand'
             def __init__(self,b,root,config):
-                self.experience=ExperienceStore(root,Library()); self.usage={'requests':0}; self.index=0
+                self.usage={'requests':0}; self.index=0
             def decide(self,step,messages):
                 self.usage['requests']+=1
                 self.index+=1
-                return {'action':'move' if self.index==1 else 'stop','node_id':'g0' if self.index==1 else '0','memory_request':None}
+                return {'action':'move' if self.index==1 else 'stop','node_id':'g0' if self.index==1 else '0'}
             def close(self): pass
         class Backend:
             def predict(self,rgb,depth): return {'elapsed_seconds':0.,'angles':[0.],'distances':[1.],'view_indices':[0]}
-        config=dict(self.config,experience_mode='on_demand')
+        config=dict(self.config)
         root=self.root/'run/episodes/case'
         with patch.object(runner,'BenchmarkSimulator',FakeSim), patch.object(runner,'FeaturePlanner',FakePlanner), patch.object(runner,'BASE',self.root):
             result=run_case('ovon',{'case_id':'case'},root,Backend(),config)
@@ -189,54 +131,9 @@ class Features(unittest.TestCase):
         receipts=[json.loads(line) for line in (root/'movement_receipts.jsonl').read_text().splitlines()]
         self.assertEqual(receipts[0]['execution_status'],'blocked')
         self.assertTrue(receipts[1]['subtask_stop_declared'])
-        context=json.loads((root/'context_001_0_0_0.json').read_text())['snapshot']
+        context=json.loads((root/'context_001_0_0.json').read_text())['snapshot']
         self.assertEqual(len(context['visited_nodes']),1)
         self.assertEqual(context['legal_move_ids'],[])
-        self.assertEqual(result['experience_usage']['queries'],0)
-        self.assertEqual(len((root/'episode_execution_memory.jsonl').read_text().splitlines()),2)
-
-    def test_extended_schema_and_recall_usage_via_mock_transport(self):
-        import planner as transport
-        from unittest.mock import Mock
-        (self.root/'api.txt').write_text('base_url="https://example.invalid/v1"\n'+'sk-'+'unit_test_only')
-        recall={'action':'recall','node_id':'','memory_request':{'scope':'training_prior','query':'door','limit':1}}
-        move={'action':'move','node_id':'g0','memory_request':None}
-        def response(decision):
-            value=Mock(); value.ok=True; value.status_code=200
-            value.json.return_value={'model':'gpt-6.2-sol','status':'completed',
-                'usage':{'input_tokens':100,'output_tokens':10,'total_tokens':110},
-                'output':[{'content':[{'type':'output_text','text':json.dumps(decision)}]}]}
-            return value
-        session=Mock(); session.post.side_effect=[response(recall),response(move)]
-        config=dict(load_config(),experience_mode='on_demand')
-        with patch.object(transport,'PROJECT',self.root), patch.object(transport.requests,'Session',return_value=session):
-            planner=FeaturePlanner('ovon',self.root,config,Library())
-        panorama=self.root/'image.jpg'; panorama.write_bytes(b'fake')
-        memory=Mock(); memory.root=self.root
-        snapshot={'instruction':'Find a chair.','legal_move_ids':['g0'],'legal_stop_ids':['0'],'legal_inspect_ids':[]}
-        self.assertEqual(choose(planner,memory,snapshot,panorama,0),move)
-        self.assertEqual(planner.usage['requests'],2)
-        self.assertEqual(planner.usage['total_tokens'],220)
-        self.assertEqual(session.post.call_args_list[0][1]['json']['text']['format']['schema'],RECALL_SCHEMA)
-        self.assertEqual(planner.experience.stats['queries'],1)
-        planner.close()
-
-    def test_planner_modes_without_api(self):
-        def initialize(planner,benchmark,output):
-            planner.output=Path(output); planner.instructions='original'
-        def capture(planner,step,messages): return messages
-        library=Library()
-        with patch.object(Planner,'__init__',initialize), patch.object(Planner,'decide',capture):
-            off=FeaturePlanner('ovon',self.root,load_config(),library)
-            messages=[{'role':'user','content':[{'type':'input_text','text':json.dumps({'instruction':'Find a door.'})}]}]
-            self.assertEqual(off.decide(0,messages),messages); self.assertEqual(library.calls,[])
-            config=dict(load_config(),experience_mode='on_demand')
-            demand=FeaturePlanner('ovon',self.root,config,library)
-            self.assertEqual(demand.decide(0,messages),messages); self.assertEqual(library.calls,[])
-            config['experience_mode']='legacy'; legacy=FeaturePlanner('ovon',self.root,config,library)
-            self.assertIn('train_only',json.dumps(legacy.decide(0,messages)))
-            legacy.decide(1,messages); self.assertEqual(len(library.calls),1)
-            self.assertEqual(len(messages[0]['content']),1)
 
 
 if __name__=='__main__': unittest.main()

@@ -106,15 +106,13 @@ def aggregate_results(output, ids):
     for record in records:
         reason=record.get('termination_reason','historical_unspecified')
         termination_counts[reason]=termination_counts.get(reason,0)+1
-    usage={}; experience={}
+    usage={}
     # Also include archived partial attempts; do not double-count result.json usage.
     paths=list(output.glob('episodes/*/usage.json'))+list(output.glob('incomplete_attempts/**/usage.json'))
     for path in paths:
         for key,value in json.loads(path.read_text()).items():usage[key]=usage.get(key,0)+value
-    for record in records:
-        for key,value in record.get('experience_usage',{}).items():experience[key]=experience.get(key,0)+value
     result={'completed':len(records),'expected':len(ids),'complete':len(records)==len(ids),'metrics':metrics,
-            'actual_usage':usage,'experience_usage':experience,'termination_counts':termination_counts,
+            'actual_usage':usage,'termination_counts':termination_counts,
             'accepted_episode_wall_seconds':sum(record['episode_wall_seconds'] for record in records),
             'movement_validation_counts':{state:sum(record.get('movement_validation_counts',{}).get(state,0) for record in records) for state in ['reached','blocked','partial']}}
     by_kind = {}
@@ -124,9 +122,5 @@ def aggregate_results(output, ids):
             bucket = by_kind.setdefault(kind, {})
             for key, value in values.items():bucket[key] = bucket.get(key, 0) + value
     if by_kind:result['usage_by_kind'] = by_kind
-    review_stats = {}
-    for path in list(output.glob('episodes/*/completion_review_stats.json')) + list(output.glob('incomplete_attempts/**/completion_review_stats.json')):
-        for key, value in json.loads(path.read_text()).items():review_stats[key] = review_stats.get(key, 0) + value
-    if review_stats:result['completion_review_stats'] = review_stats
     write(output/'summary.json',result)
     return result

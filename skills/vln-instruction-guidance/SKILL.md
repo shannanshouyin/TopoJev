@@ -50,7 +50,7 @@ required evidence when using a rule.
 
 A matching rule never authorizes STOP by itself. Check the instruction's endpoint
 against current evidence. Do not query evaluation goals, ground-truth paths,
-success metrics, or training endpoints to decide what to do. Explicit facing
+or success metrics to decide what to do. Explicit facing
 requirements are instruction constraints, not a change to the benchmark scorer.
 
 Keep the host's legal action/node constraints, budgets and output schema. This
@@ -58,15 +58,10 @@ skill does not add tools or actions. If the host expects action JSON, return tha
 schema without extra explanations or rule fields. Optional rule-ID logging belongs
 to the host adapter, not an unsolicited action-schema change.
 
-## Runtime boundary and provenance
+## Runtime integration
 
-This folder is a skill resource. A standalone GPT API does not discover or read
-it automatically: the harness must explicitly provide its content or expose a
-file-reading mechanism. Existing sparse/recall modes are not modified by installing
-this skill. Do not claim the 18 rules are active in a run unless its actual request
-payload confirms loading. Do not automatically inject all references every turn.
-No evaluation or external API call is needed merely to read this skill.
-
-Rule sources and construction records are available in
-[provenance.json](references/provenance.json) for reproducibility. Keep these
-records outside navigation decision prompts.
+The structured planner binds up to two rules to the active instruction context.
+Inspect `task_representation.bound_constraints` in the decision log to see which
+rules the planner received. The `full` ablation supplies all four reference
+sections on every request. Rule availability alone does not show which rule
+influenced a decision.

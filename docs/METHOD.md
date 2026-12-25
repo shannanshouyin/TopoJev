@@ -17,9 +17,9 @@ The controller and camera move in Habitat. The evaluator uses reference paths an
 
 ## RouteSkills
 
-![A training demonstration becomes a reusable clause check, then the current evidence selects a check](../assets/routeskills.png)
+RouteSkills keeps the full instruction visible and tracks progress through its clauses. At each decision, the [task representation](../benchmarks/task_representation.py) selects up to two of the 18 conditional rules using the active clause and its neighbors. For example, “turn left at the end of the hallway” requires evidence that the hallway has ended. Seeing a left turn alone is insufficient.
 
-The report describes an offline selection of 30 rules from 54,271 candidates derived from training demonstrations, consolidated into 18 RouteSkills. The structured planner activates up to two checks for the current instruction context. The runtime uses the [rule representation](../benchmarks/task_representation.py) and [evidence IDs](../benchmarks/skill21.py). It does not need a training corpus at inference time.
+The planner returns the next action and an updated task state together. It can cite [observations, inspected views and movement receipts](../benchmarks/skill21.py) and revise its assessment when new evidence arrives. If an update cites an unavailable view, the agent keeps the previous state. A legal action can still proceed.
 
 ### Episode 655 · When to turn
 

@@ -7,9 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from decision import choose
-from experience import FeaturePlanner
 from harness_config import load_config
-from planner import Planner
+from planner import FeaturePlanner, Planner
 from skill21 import TaskRepresentation
 
 PRESETS = Path(__file__).resolve().parents[2] / 'configs/harness_ablation'
@@ -83,27 +82,45 @@ class Skill21Tests(unittest.TestCase):
         planner.task_representation.observe(snapshot(), [])
         self.assertFalse(planner.task_representation.commit(proposal('v3'), 0))
 
-    def test_choose_and_review(self):
-        planner = self.planner('skill21_review_movement.json')
+    def test_choose_commits_current_evidence_in_one_decision(self):
+        planner = self.planner('skill21_movement.json')
         self.assertEqual(planner.skill_manifest['version'], '2.1')
-        self.assertEqual(json.loads((self.root/'completion_review_manifest.json').read_text())['base_skill'], 'skill2.1')
         path = self.root/'pano.jpg'
         path.write_bytes(b'fixture')
         record = dict(kind='visited', panorama=str(path), views=[frame('v3')])
         memory = SimpleNamespace(root=self.root, history=[], records={'0':record})
         planner.decide = Mock(return_value=dict(action='move', node_id='g1', task_state=proposal('v3')))
 
-        def review(step, messages, prompt, schema, validate):
-            content = messages[0]['content']
-            self.assertEqual(sum(x['type']=='input_image' for x in content), 1)
-            ctx = json.loads(content[0]['text'])
-            self.assertIn('obs:0:v3', ctx['visual_evidence_ids'])
-            verdict = dict(assessments=[dict(claim_id=c['claim_id'], verdict='accept',
-                evidence_refs=['obs:0:v3'], feedback='Supported by this view.') for c in ctx['claims']])
-            validate(verdict)
-            return verdict
-
-        planner.review_completion = Mock(side_effect=review)
         choose(planner, memory, snapshot(), path, 0)
-        planner.review_completion.assert_called_once()
+        planner.decide.assert_called_once()
         self.assertEqual(planner.task_representation.state['c0']['evidence_refs'], ['obs:0:v3'])
+
+    def test_inspection_is_bounded_and_returns_visual_evidence(self):
+        planner = self.planner('skill21_only.json')
+        path = self.root/'pano.jpg'
+        path.write_bytes(b'fixture')
+        record = dict(kind='visited', panorama=str(path), views=[frame('v3')])
+        memory = SimpleNamespace(root=self.root, history=[], records={'0':record},
+                                 inspect=Mock(return_value=({'node_id':'g2'}, [str(path)])))
+        inspect = dict(action='inspect', node_id='g2', task_state=proposal('obs:0:v3'))
+        move = dict(action='move', node_id='g1', task_state=proposal('inspect:0:g2'))
+        planner.decide = Mock(side_effect=[inspect, inspect, inspect, move])
+        snap = dict(snapshot(), legal_inspect_ids=['g2'])
+        self.assertEqual(choose(planner, memory, snap, path, 0), move)
+        self.assertEqual(memory.inspect.call_count, 2)
+        self.assertEqual(planner.task_representation.state['c0']['evidence_refs'], ['inspect:0:g2'])
+        self.assertEqual(len((self.root/'decisions.jsonl').read_text().splitlines()), 3)
+
+    def test_illegal_move_never_commits_progress(self):
+        from planner import OperationalError
+        planner = self.planner('skill21_movement.json')
+        path = self.root/'pano.jpg'
+        path.write_bytes(b'fixture')
+        record = dict(kind='visited', panorama=str(path), views=[frame('v3')])
+        memory = SimpleNamespace(root=self.root, history=[], records={'0':record})
+        planner.decide = Mock(return_value=dict(action='move', node_id='missing', task_state=proposal('v3')))
+        with patch.object(planner.task_representation, 'commit') as commit:
+            with self.assertRaises(OperationalError):
+                choose(planner, memory, snapshot(), path, 0)
+            commit.assert_not_called()
+        self.assertEqual(planner.decide.call_count, 2)

@@ -42,7 +42,7 @@ def command(argv=None):
         tag = 'panorama_skill{}_mv{}'.format(args.skill, args.mv)
         cmd = ['bash', 'scripts/run_vln_features.sh', '--benchmark', 'r2r',
                '--harness-config', PANORAMA[args.skill], '--mv-version', args.mv,
-               '--movement-validation', 'on', '--experience-mode', 'off', '--completion-review', 'off']
+               '--movement-validation', 'on']
     output = args.output.resolve() if args.output else ROOT / 'work' / ('r2r100_' + tag)
     cmd.extend(['--gpu', str(args.gpu), '--subset', SUBSET, '--output', str(output)])
     if not args.run:

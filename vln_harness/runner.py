@@ -1,4 +1,4 @@
-"""Opt-in R2R/RxR runner sharing movement and experience tools with ObjectNav."""
+"""Opt-in R2R/RxR runner sharing movement validation with ObjectNav."""
 import argparse
 import gzip
 import hashlib
@@ -21,8 +21,8 @@ from vlnce_baselines.common.utils import extract_instruction_tokens
 from gpt_vln.backend import BoundGraphMap, LoggedNavigationEnv, write_json, append_json
 from gpt_vln.memory import Memory
 from gpt_vln.planner import ModelRoutingError
+from planner import FeaturePlanner
 from gpt_vln.runner import prepare_clip
-from experience import FeaturePlanner
 from decision import choose as shared_choose
 from graph import ValidatedGraphMap
 from movement import recovery_for, filter_moves
@@ -67,11 +67,8 @@ class NavigationTrainer(RLTrainer):
                 record={'episode_id':str(episode_id),'benchmark':self.args.benchmark,
                         'metrics':self.stat_eps[episode_id], 'episode_wall_seconds':time.monotonic()-started,
                         'usage':dict(self.planner.usage), 'harness_config':self.args.features,
-                        'experience_usage':dict(self.planner.experience.stats),
                         'skill':self.planner.skill_manifest}
                 record['termination_reason']=json.loads((self.output/'episodes'/str(episode_id)/'status.json').read_text())['termination_reason']
-                if self.planner.completion_review is not None:
-                    record['completion_review_stats']=dict(self.planner.completion_review.stats)
                 history=json.loads((self.output/'episodes'/str(episode_id)/'execution_history.json').read_text())
                 record['movement_validation_counts']={state:sum(row.get('execution_status')==state for row in history) for state in ['reached','blocked','partial']}
                 self.episode_records[str(episode_id)]=record
@@ -126,9 +123,6 @@ class NavigationTrainer(RLTrainer):
                     view['horizontal_fov']=self.config.TASK_CONFIG.SIMULATOR.RGB_SENSOR.HFOV
             if self.args.features['movement_validation']:
                 filter_moves(failed_moves,graph,np.asarray(position),step,snapshot)
-            if self.args.features['experience_mode']=='on_demand':
-                snapshot['memory_tools']={'scopes':['training_prior','episode_memory'],'max_recalls':2,
-                                          'episode_receipts':len(self.planner.experience.receipts)}
             reason='gpt'
             if step==self.max_len-1 or not graph.ghost_pos:
                 decision={'action':'stop','node_id':node}
@@ -162,7 +156,6 @@ class NavigationTrainer(RLTrainer):
                 failed_moves.record(feedback,step)
                 if decision['action']=='move' and feedback['execution_status']=='reached' and self.config.MODEL.consume_ghost:
                     graph.delete_ghost(target);memory.records[target]['active_for_move']=False
-            if self.args.features['experience_mode']!='off':self.planner.experience.record(feedback,step)
             feedback['termination_reason']=reason if done else None
             memory.history.append(feedback)
             write_json(memory.root/'execution_history.json',memory.history)
@@ -199,12 +192,10 @@ def main():
     parser.add_argument('--harness-config',default=os.environ.get('BENCHMARK_HARNESS_CONFIG'))
     parser.add_argument('--mv-version', choices=['1.0','2.0'], help='Version of enabled movement validation')
     parser.add_argument('--movement-validation',choices=['on','off'])
-    parser.add_argument('--experience-mode',choices=['off','legacy','on_demand','sparse'])
-    parser.add_argument('--completion-review',choices=['on','off'],help='Optional structured skill subtask completion review; default off')
     parser.add_argument('--check-only',action='store_true',help='Validate configuration/data/resources; no GPU or API')
     args=parser.parse_args()
-    args.features=load_config(args.harness_config, None if args.movement_validation is None else args.movement_validation=='on', args.experience_mode,
-                             None if args.completion_review is None else args.completion_review=='on', args.mv_version)
+    args.features=load_config(args.harness_config, None if args.movement_validation is None else args.movement_validation=='on',
+                             mv_version=args.mv_version)
     output=Path(args.output).resolve();output.mkdir(parents=True,exist_ok=True)
     import fcntl
     lock=(output/'worker.lock').open('a')
