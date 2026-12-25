@@ -6,7 +6,9 @@
 
 Jiankun Peng · Yongheng Li · Junjie Huang · Shuangshuang Hu · Jiyong Tan · Jianyuan Guo
 
-[Project page](https://shannanshouyin.github.io/TopoJev/) · [Quick start](#quick-start) · [Method](docs/METHOD.md) · [Results](docs/RESULTS.md) · [Installation](docs/SETUP.md) · [中文说明](docs/README.zh-CN.md)
+**[Project website](https://shannanshouyin.github.io/TopoJev/)** · [Technical report](https://shannanshouyin.github.io/TopoJev/#technical-report) (coming soon)
+
+[Quick start](#quick-start) · [Method](docs/METHOD.md) · [Results](docs/RESULTS.md) · [Installation](docs/SETUP.md) · [中文说明](docs/README.zh-CN.md)
 
 </div>
 

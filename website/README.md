@@ -11,6 +11,10 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory work/project-page
 
 Open [localhost](http://127.0.0.1:8080/). All paths are relative so the same directory works under a GitHub Pages project prefix. Exporting does not publish anything. When updating the metrics, keep the table in `app.js` and the split descriptions consistent with the CSV. Export checks the snapshot against the source file.
 
+## Technical report
+
+The repository and the hero link to the same [report section](https://shannanshouyin.github.io/TopoJev/#technical-report). When the report is public, replace the notice in that section with the permanent report link. Keep the section ID for existing links and remove the pending labels in the hero and both READMEs.
+
 ## Replay provenance
 
 All four examples are selected successes from the R2R-CE Native100 subset of val_unseen. The camera follows logged primitive actions inside the corresponding Matterport3D scene in Habitat. Positions and yaw are interpolated for smooth playback. Playback timing does not measure model latency. Videos show the forward RGB view and omit depth and other simultaneous camera feeds. Overhead maps are visualization aids drawn after evaluation.
