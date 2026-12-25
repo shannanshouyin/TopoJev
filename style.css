@@ -37,6 +37,12 @@ h1{font-size:clamp(84px,8.3vw,132px);letter-spacing:-.059em;line-height:1.05;fon
 .authors{font-size:clamp(14px,1.1vw,17px);line-height:1.9;color:#555957;font-weight:550}
 .authors i{font-style:normal;margin:0 .26em;color:#989995}
 .actions{gap:13px;margin-top:32px}
+.report-link{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;font-weight:700}
+.report-link svg{width:17px;height:17px}
+.report-link small{padding:3px 9px;border-radius:12px;background:#eeeae4;color:#5a5651;font-size:11px;letter-spacing:.02em}
+.report-link:hover,#technical-report a{color:#b83913}
+#technical-report{margin-bottom:36px;padding-bottom:36px;border-bottom:1px solid var(--edge);scroll-margin-top:32px}
+#technical-report a{text-decoration:underline;text-underline-offset:3px}
 .btn{justify-content:center;gap:10px;padding:0 22px;height:49px;font-size:15px;font-weight:700;border-radius:100px;border:1px solid #cdcdc8;background:#ffffff85;transition:.18s}
 .btn .small{width:15px}
 .btn:hover{transform:translateY(-2px);border-color:#888}
