@@ -1,0 +1,234 @@
+'use strict';
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const preview = $('#preview'), movie = $('#movie'), replay = $('#replay');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let zh = false, current = 0, concept = 0, split = 0;
+const tr = values => values[zh ? 1 : 0];
+const examples = [
+  ['655', ['When to turn left','何时左转'], 'RouteSkills',
+    ['Leave the bedroom. Turn left into the hallway opposite the bookshelf. Go to the end of the hallway. Go left to the white couch.',
+     '离开卧室，左转进入书架对面的走廊。走到走廊尽头，再向左走到白色沙发旁。'],
+    ['The first opening comes too soon. TopoJev follows the hallway to its end before turning toward the white couch.',
+     '第一个路口还没到走廊尽头。智能体继续前进，随后左转走向白色沙发。']],
+  ['516', ['A blocked approach','受阻后改道'], 'Movement Validation',
+    ['Walk past the sink, and through the open door. Make a hard left at the closed brown and frosted glass french doors, and then a hard right.. Walk past the kitchen, and wait near the sofa end table.',
+     '经过水池，穿过打开的门。在关闭的棕色磨砂玻璃双开门处向左急转，然后向右急转。经过厨房，在沙发边桌附近等待。'],
+    ['Three forward actions each move just 1.5 cm. With 1.41 m left to the waypoint, the controller reports a blockage and the agent chooses a new approach.',
+     '连续三次前进，每次仅移动 1.5 厘米。距离航点还剩 1.41 米时，控制器报告受阻，智能体重新选路。']],
+  ['568', ['Looking back to stop','回看历史视角'], 'Visual memory',
+    ['Exit the room and then go down the hallway until you get a frame on the wall to your right with a bear and balloons that says "welcome" and wait there.',
+     '离开房间，沿走廊前行，直到右侧墙上出现画着小熊和气球、写有“welcome”的相框，在那里等待。'],
+    ['At node 12 the agent inspects a stored view from node 8 before stopping. The camera shows the physical route. The inspection itself involves no movement.',
+     '智能体在节点 12 调取节点 8 的历史图像，然后停止。视频呈现实际移动过程，回看图像时智能体停留在原处。']],
+  ['232', ['Climbing the stairs','单目上楼'], 'Single-view RGB-D',
+    ['Exit the bathroom, go up the stairs, turn right, walk down the hall, enter the room at the end of the hall, wait at the sculpture.',
+     '离开浴室，上楼，右转沿走廊走，进入尽头的房间，在雕塑旁等待。'],
+    ['A single camera sweeps the room before moving. On the stairs, horizontal progress and a steady change in height help the controller interpret a short approach.',
+     '单摄像头先原地环视。上楼时，控制器结合水平进展和连续的高度变化，判断是否已经到达预测航点。']]
+];
+const concepts = [
+  ['architecture', ['Global node selection','全局节点选择'], ['The agent gives every visited location and unexplored waypoint an ID. It can inspect a stored view, move to a frontier beyond its current view, or return to a visited node to stop.','智能体给已访问位置和待探索航点编号。它可以回看历史图像，前往当前视野之外的航点，也可以返回已访问节点停下。']],
+  ['hallway', ['RouteSkills','RouteSkills 指令跟踪'], ['The agent tracks the current clause of the instruction. Up to two of 18 rules suggest what evidence to look for. In episode 655, the end of the hallway determines when to turn.','智能体跟踪当前指令子句，从 18 条规则中选择至多两条，明确需要寻找的证据。在 655 中，走廊是否已到尽头决定了左转的时机。']],
+  ['blocked', ['Movement Validation','Movement Validation 移动校验'], ['A controller measures actual displacement after each move. When progress stalls, it reports the remaining distance and keeps the target available for a later approach.','控制器测量移动后的实际位移。如果连续前进仍然停滞，它会报告剩余距离，保留目标供后续从其他位置尝试。']],
+  ['elevation', ['Single-view adaptation','单视角适配'], ['One 640 × 480 RGB-D camera sees 79° horizontally. The agent can turn in place to align views for waypoint prediction. On stairs, the controller also considers elevation change.','单视角 RGB-D 相机的分辨率为 640 × 480，水平视场角为 79°。智能体通过原地转向获得可对齐的视角来预测航点，并在楼梯上考虑高度变化。']]
+];
+
+// The video and both projections share one time base, including in-place turns.
+function trace(selector, data) {
+  const svg = $(selector), {size, path, marks, times} = data;
+  const isHero = selector === '#heroRoute';
+  svg.setAttribute('viewBox', '0 0 ' + size.join(' '));
+  const coords = path.map(p => p.join(',')).join(' ');
+  const stops = marks.map(i => path[i].join(',')).filter((p,i,a) => a.indexOf(p) === i);
+  svg.innerHTML = '<polyline points="'+coords+'" stroke="#fff" stroke-width="15"/>'+
+    '<polyline points="'+coords+'" stroke="#fc5526" stroke-width="9"/>'+
+    stops.map((p,i) => '<circle cx="'+p.split(',')[0]+'" cy="'+p.split(',')[1]+'" r="'+
+      (i === 0 || i === stops.length-1 ? 17 : 10)+'" fill="#fff" stroke="#f45124" stroke-width="7"/>').join('')+
+    '<g><circle r="34" fill="#ff511a" opacity=".26"/><circle r="19" stroke="#fff" stroke-width="6" fill="#f45124"/><circle r="6" fill="white"/></g>';
+  const pointer = svg.querySelector('g');
+  function move(seconds) {
+    const frame = seconds * 24;
+    let n = times.findIndex(t => t > frame);
+    if (n < 0) n = times.length-1;
+    const t = Math.min(1,(frame-times[n-1]) / (times[n]-times[n-1]));
+    const [x,y] = path[n-1].map((v,k) => v+(path[n][k]-v)*t);
+    pointer.setAttribute('transform','translate('+x+' '+y+') scale('+(isHero ? 1 : .86)+')');
+  }
+  move(0);
+  return move;
+}
+function sync(video) {
+  let raf;
+  const draw = () => {
+    if (video.move) video.move(video.currentTime);
+    if (!video.paused && !video.ended) raf = requestAnimationFrame(draw);
+  };
+  for (const type of ['playing','seeked','pause','ended']) video.addEventListener(type, () => {
+    cancelAnimationFrame(raf);
+    draw();
+  });
+}
+preview.move = trace('#heroRoute', routes.hero);
+sync(preview);
+sync(movie);
+let autoplay = !reduce.matches, inView = false;
+function follow() {
+  if (autoplay && inView && !replay.open && !document.hidden) preview.play().catch(()=>{});
+  else preview.pause();
+}
+new IntersectionObserver(entries => {inView = entries[0].isIntersecting;follow()}).observe($('.scene'));
+document.addEventListener('visibilitychange',follow);
+function playbackLabel() {
+  $('#toggle use').setAttribute('href',preview.paused ? '#play' : '#pause');
+  $('#toggle').ariaLabel = preview.paused ? tr(['Play','播放']) : tr(['Pause','暂停']);
+}
+preview.onplay = preview.onpause = playbackLabel;
+$('#toggle').onclick = () => {autoplay=preview.paused;follow()};
+function updateDetails() {
+  const [id,title,method,instruction,finding] = examples[current];
+  $('#replayName').textContent = tr(title);
+  $('#episode').textContent = 'EP. '+id+'  /  '+method;
+  $('#instruction').textContent = '“'+tr(instruction)+'”';
+  $('#finding').textContent = tr(finding);
+  $('#readout').innerHTML = '<span>'+tr(['Path','路径'])+' '+ routes[id].length.toFixed(2)+' m</span><span>NE '+routes[id].ne.toFixed(2)+' m</span>';
+}
+function addStops({marks, path, size, times}) {
+  const plan = $('.plan');
+  plan.querySelectorAll('button').forEach(b => b.remove());
+  // Turning in place can create several decisions at the same position.
+  const seen = new Set();
+  for (const index of marks) {
+    const [x,y] = path[index];
+    if (seen.has(x+','+y)) continue;
+    seen.add(x+','+y);
+    const button = document.createElement('button');
+    const seconds = times[index]/24;
+    button.style.left = x/size[0]*100+'%';
+    button.style.top = y/size[1]*100+'%';
+    button.title = tr(['Jump to ','跳至 '])+seconds.toFixed(1)+' s';
+    button.setAttribute('aria-label', button.title);
+    button.onclick = () => { movie.currentTime = seconds };
+    plan.append(button);
+  }
+}
+function openVideo(index, start = 0) {
+  current = index;
+  const id = examples[index][0];
+  updateDetails();
+  $('.plan img').src = 'media/'+id+'-map.webp';
+  movie.move = trace('#progressMap', routes[id]);
+  addStops(routes[id]);
+  movie.classList.toggle("single",id==="232");
+  movie.poster = 'media/'+id+'.jpg';
+  movie.src = 'media/'+id+'.mp4';
+  if (start) movie.currentTime = start;
+  if (!replay.open) replay.showModal();
+  follow();
+  movie.play().catch(()=>{});
+}
+replay.onclose = () => {movie.pause();movie.removeAttribute('src');movie.load();follow()};
+$('#next').onclick = () => openVideo((current+1)%examples.length);
+$('#watch').onclick = () => openVideo(0);
+$('#enlarge').onclick = () => openVideo(0,preview.currentTime);
+all('dialog').forEach(d => {
+  d.querySelector('[data-close]').onclick = () => d.close();
+  d.onclick = e => {if(e.target!==d) return;
+    const r=d.getBoundingClientRect();
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) d.close()};
+});
+function gallery() {
+  $('#gallery').innerHTML = examples.map(([id,title],i) => {
+    const seconds = Math.round(routes[id].times.at(-1)/24);
+    return '<button class="reel" data-index="'+i+'"><div class="poster"><img src="media/'+id+'.jpg" alt=""><svg><use href="#play"/></svg><time>0:'+String(seconds).padStart(2,'0')+'</time></div><div class="mono">EP. '+id+' &nbsp;/&nbsp; '+(i===3?tr(['Single view','单视角']):tr(['Panorama','全景']))+'</div><h3>'+tr(title)+'</h3></button>';
+  }).join('');
+  all('.reel').forEach((b,i) => b.onclick=()=>openVideo(i));
+}
+function method() {
+  $('#concepts').innerHTML=concepts.map(([,title,body],i) =>
+    '<button aria-expanded="'+(concept===i)+'" class="'+(i===concept?'selected':'')+'">'+tr(title)+'</button>'+
+    (i===concept?'<p>'+tr(body)+'</p>':'')).join('');
+  all('#concepts button').forEach((b,i)=>b.onclick=()=>{
+    concept=i;method();all('#concepts button')[i].focus({preventScroll:true});
+  });
+  $('#plate img').src='assets/'+concepts[concept][0]+'.png';
+  $('#plate img').alt=tr(concepts[concept][1]);
+}
+$('#plate').onclick=()=>{
+  const d=$('#figure');
+  d.classList.remove('zoom');
+  $('#figure img').src=$('#plate img').src;
+  d.showModal();
+};
+$('#figure img').onclick=()=>$('#figure').classList.toggle('zoom');
+
+// Order and precision follow docs/results.csv.
+const results = [["R2R-CE", "Native100", "Base", "100", "74", "100", "3.20", "79.00", "74.00", "63.60", "73.69"],
+  ["R2R-CE", "Native100", "Base + RouteSkills", "100", "76", "100", "2.92", "81.00", "76.00", "65.38", "76.07"],
+  ["R2R-CE", "Native100", "Base + MV", "100", "75", "100", "2.63", "82.00", "75.00", "64.38", "75.47"],
+  ["R2R-CE", "Native100", "TopoJev", "100", "78", "100", "2.56", "81.00", "78.00", "68.36", "77.96"],
+  ["R2R-CE", "Native100", "Single A", "100", "60", "100", "3.92", "68.00", "60.00", "52.18", "68.41"],
+  ["R2R-CE", "Native100", "Single B", "100", "64", "100", "3.67", "71.00", "64.00", "55.52", "66.14"],
+  ["R2R-CE", "Native100", "Single C", "100", "64", "100", "3.75", "70.00", "64.00", "53.91", "66.02"],
+  ["R2R-CE", "Native100", "Single D", "100", "65", "100", "3.92", "73.00", "65.00", "56.18", "66.39"],
+  ["R2R-CE", "val_unseen", "Base", "1839", "1262", "1839", "3.48", "75.58", "68.62", "56.66", "69.73"],
+  ["R2R-CE", "val_unseen", "TopoJev", "1839", "1283", "1839", "3.32", "75.37", "69.77", "58.77", "71.54"],
+  ["HM3D-v2", "val", "TopoJev", "1000", "839", "1000", "1.22", "86.90", "83.90", "43.50", ""],
+  ["RxR-CE", "English 100", "TopoJev (early)", "100", "68", "97", "4.45", "71.00", "68.00", "52.04", "66.97"]];
+const views = [
+  [['R2R · Full','R2R · 全量'],[8,9],['R2R-CE val_unseen, panoramic input. TopoJev succeeds on 1,283 of 1,839 routes. Of the matched routes, 185 switch to success and 164 switch to failure.','R2R-CE 验证集未见场景，全景输入。TopoJev 成功完成 1,839 条中的 1,283 条。逐条对比，185 条由失败转为成功，164 条由成功转为失败。']],
+  [['R2R · Native100','R2R · 全景 100'],[0,1,2,3],['All four configurations use the same 100 native start poses across 10 scenes. This subset informed configuration selection and is included in the full split.','四组配置采用 10 个场景中相同的 100 个原始起始位姿。这批样本参与了配置选择，也是全量验证集的一部分。']],
+  [['Single view','单视角'],[4,5,6,7],['R2R-CE Native100. A and B predict waypoints from one frame. C and D align views at the same position. B and D use elevation-aware movement validation.','R2R-CE Native100。A 和 B 使用单帧航点预测，C 和 D 对齐同位置的多帧观测。B 和 D 使用考虑高度变化的移动校验。']],
+  [['RxR · English','RxR · 英语'],[11],['Early panoramic Base run on 100 US English instructions. NE uses the 97 finite pairs in the report comparison. NE over all 100 is 4.35 m.','早期全景 Base 测试，包含 100 条美式英语指令。表中 NE 使用报告对比中双方均有有限距离值的 97 条，全部 100 条的 NE 为 4.35 米。']],
+  [['HM3D-v2','HM3D-v2'],[10],['Object-goal navigation across 36 validation scenes. Success requires an explicit stop less than one meter from a valid viewpoint.','目标物体导航，覆盖 36 个验证场景。成功要求智能体在距离有效观察点不足 1 米处主动停止。']]
+];
+function metrics() {
+  $('#scores').innerHTML = [[9,'R2R-CE',tr(['Panorama','全景'])],[7,'R2R-CE',tr(['Single view','单视角'])],[10,'HM3D-v2','ObjectNav']].map(([i,name,mode])=>
+    '<div><span class="mono">'+name+' / '+mode+'</span><strong>'+results[i][8]+'%</strong><small>'+tr(['Success rate · '+results[i][3]+' episodes','成功率 · '+results[i][3]+' 条任务'])+'</small></div>').join('');
+  $('#splits').innerHTML=views.map(([title],i)=>'<button aria-pressed="'+(i===split)+'" class="'+(i===split?'selected':'')+'">'+tr(title)+'</button>').join('');
+  all('#splits button').forEach((b,i)=>b.onclick=()=>{
+    split=i;metrics();all('#splits button')[i].focus({preventScroll:true});
+  });
+  $('tbody').innerHTML=views[split][1].map(i=>{
+    const row=results[i];
+    return '<tr style="--sr:'+row[8]+'%">'+[row[2],row[3],...row.slice(6)].map(v=>'<td>'+(v||'—')+'</td>').join('')+'</tr>'
+  }).join('');
+  $('#scope').textContent=tr(views[split][2]);
+}
+all('[data-zh]').forEach(el=>el.dataset.en=el.textContent);
+function render() {
+  document.documentElement.lang=zh?'zh-CN':'en';
+  all('[data-zh]').forEach(el=>el.textContent=zh?el.dataset.zh:el.dataset.en);
+  gallery();method();metrics();playbackLabel();
+}
+$('#language').onclick=()=>{zh=!zh;render()};
+function menu(open) {
+  $('nav').classList.toggle('open',open);
+  $('#menu').setAttribute('aria-expanded',open);
+}
+$('#menu').onclick=()=>menu(!$('nav').classList.contains('open'));
+$('header').addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+function highlight() {
+  const sections=all('main>section');
+  const active=scrollY+innerHeight>=document.documentElement.scrollHeight-3 ? sections.at(-1) :
+    sections.filter(s=>s.getBoundingClientRect().top<=innerHeight*.35).at(-1);
+  for(const a of all('nav a'))a.classList.toggle('active',active && a.hash==='#'+active.id);
+}
+addEventListener('scroll',highlight,{passive:true});
+$('#copyBib').onclick=async()=>{
+  const el=$('code');
+  let copied=false;
+  try {await navigator.clipboard.writeText(el.textContent);copied=true}
+  catch {
+    const range=document.createRange();range.selectNodeContents(el);
+    getSelection().removeAllRanges();getSelection().addRange(range);
+    copied=document.execCommand('copy');
+    if(copied)getSelection().removeAllRanges();
+  }
+  const label=$('#copyBib span');
+  label.textContent=copied?tr(['Copied','已复制']):tr(['Select & copy','请手动复制']);
+  setTimeout(()=>label.textContent=tr([label.dataset.en,label.dataset.zh]),2000);
+};
+render();
+highlight();
