@@ -167,31 +167,44 @@ const results = [["R2R-CE", "Native100", "Base", "100", "74", "100", "3.20", "79
   ["R2R-CE", "Native100", "Base + RouteSkills", "100", "76", "100", "2.92", "81.00", "76.00", "65.38", "76.07"],
   ["R2R-CE", "Native100", "Base + MV", "100", "75", "100", "2.63", "82.00", "75.00", "64.38", "75.47"],
   ["R2R-CE", "Native100", "TopoJev", "100", "78", "100", "2.56", "81.00", "78.00", "68.36", "77.96"],
-  ["R2R-CE", "Native100", "Single A", "100", "60", "100", "3.92", "68.00", "60.00", "52.18", "68.41"],
-  ["R2R-CE", "Native100", "Single B", "100", "64", "100", "3.67", "71.00", "64.00", "55.52", "66.14"],
-  ["R2R-CE", "Native100", "Single C", "100", "64", "100", "3.75", "70.00", "64.00", "53.91", "66.02"],
-  ["R2R-CE", "Native100", "Single D", "100", "65", "100", "3.92", "73.00", "65.00", "56.18", "66.39"],
+  ["R2R-CE", "Native100", "Single A · Base", "100", "60", "100", "3.92", "68.00", "60.00", "52.18", "68.41"],
+  ["R2R-CE", "Native100", "Single B · Base + Elevation-aware MV", "100", "64", "100", "3.67", "71.00", "64.00", "55.52", "66.14"],
+  ["R2R-CE", "Native100", "Single C · Base + Aligned WP", "100", "64", "100", "3.75", "70.00", "64.00", "53.91", "66.02"],
+  ["R2R-CE", "Native100", "Single D · TopoJev", "100", "65", "100", "3.92", "73.00", "65.00", "56.18", "66.39"],
   ["R2R-CE", "val_unseen", "Base", "1839", "1262", "1839", "3.48", "75.58", "68.62", "56.66", "69.73"],
   ["R2R-CE", "val_unseen", "TopoJev", "1839", "1283", "1839", "3.32", "75.37", "69.77", "58.77", "71.54"],
+  ["RxR-CE", "val_unseen (en-US)", "TopoJev", "1223", "822", "1223", "4.32", "68.77", "67.21", "53.09", "70.18"],
   ["HM3D-v2", "val", "TopoJev", "1000", "839", "1000", "1.22", "86.90", "83.90", "43.50", ""],
-  ["RxR-CE", "English 100", "TopoJev (early)", "100", "68", "97", "4.45", "71.00", "68.00", "52.04", "66.97"]];
+  ["HM3D-OVON", "val_unseen", "TopoJev", "3000", "1964", "3000", "2.52", "68.67", "65.47", "46.17", ""]];
 const views = [
   [['R2R · Full','R2R · 全量'],[8,9],['R2R-CE val_unseen, panoramic input. TopoJev succeeds on 1,283 of 1,839 routes. Of the matched routes, 185 switch to success and 164 switch to failure.','R2R-CE 验证集未见场景，全景输入。TopoJev 成功完成 1,839 条中的 1,283 条。逐条对比，185 条由失败转为成功，164 条由成功转为失败。']],
   [['R2R · Native100','R2R · 全景 100'],[0,1,2,3],['All four configurations use the same 100 native start poses across 10 scenes. This subset informed configuration selection and is included in the full split.','四组配置采用 10 个场景中相同的 100 个原始起始位姿。这批样本参与了配置选择，也是全量验证集的一部分。']],
-  [['Single view','单视角'],[4,5,6,7],['R2R-CE Native100. A and B predict waypoints from one frame. C and D align views at the same position. B and D use elevation-aware movement validation.','R2R-CE Native100。A 和 B 使用单帧航点预测，C 和 D 对齐同位置的多帧观测。B 和 D 使用考虑高度变化的移动校验。']],
-  [['RxR · English','RxR · 英语'],[11],['Early panoramic Base run on 100 US English instructions. NE uses the 97 finite pairs in the report comparison. NE over all 100 is 4.35 m.','早期全景 Base 测试，包含 100 条美式英语指令。表中 NE 使用报告对比中双方均有有限距离值的 97 条，全部 100 条的 NE 为 4.35 米。']],
-  [['HM3D-v2','HM3D-v2'],[10],['Object-goal navigation across 36 validation scenes. Success requires an explicit stop less than one meter from a valid viewpoint.','目标物体导航，覆盖 36 个验证场景。成功要求智能体在距离有效观察点不足 1 米处主动停止。']]
+  [['Single view','单视角'],[4,5,6,7],['All four runs use RouteSkills on R2R-CE Native100. Base uses single-frame waypoint prediction (WP) and 3D movement validation (MV). TopoJev combines aligned WP with elevation-aware MV.','四组均在 R2R-CE Native100 上使用 RouteSkills。Base 采用单帧航点预测（WP）和三维移动校验（MV）。TopoJev 同时使用同位置多帧对齐的航点预测和感知高度变化的移动校验。']],
+  [['RxR · English','RxR · 英语'],[10],['TopoJev completed 822 of 1,223 routes successfully across 11 scenes. This split covers all US English guide instructions in RxR-CE val_unseen.','RxR-CE 未见场景验证集的全部美式英语引导指令，共 11 个场景、1,223 条任务，TopoJev 成功完成 822 条。']],
+  [['HM3D-v2','HM3D-v2'],[11],['Object-goal navigation across 36 validation scenes. Success requires an explicit stop less than one meter from a valid viewpoint.','目标物体导航，覆盖 36 个验证场景。成功要求智能体在距离有效观察点不足 1 米处主动停止。']],
+  [['HM3D-OVON','HM3D-OVON'],[12],['Open-vocabulary object navigation across 36 unseen scenes and 49 target categories. TopoJev succeeded in 1,964 of 3,000 episodes on the full val_unseen split.','开放词汇目标物体导航，覆盖 36 个未见场景和 49 个目标类别。TopoJev 在 val_unseen 全部 3,000 条任务中成功完成 1,964 条。']]
+];
+const highlights = [
+  [9, ['Panorama','全景']],
+  [10, ['English','英语']],
+  [11, ['ObjectNav','物体导航']],
+  [12, ['ObjectNav','物体导航']]
 ];
 function metrics() {
-  $('#scores').innerHTML = [[9,'R2R-CE',tr(['Panorama','全景'])],[7,'R2R-CE',tr(['Single view','单视角'])],[10,'HM3D-v2','ObjectNav']].map(([i,name,mode])=>
-    '<div><span class="mono">'+name+' / '+mode+'</span><strong>'+results[i][8]+'%</strong><small>'+tr(['Success rate · '+results[i][3]+' episodes','成功率 · '+results[i][3]+' 条任务'])+'</small></div>').join('');
+  $('#scores').innerHTML = highlights.map(([i,mode])=>{
+    const row = results[i], count = Number(row[3]).toLocaleString('en-US');
+    return '<div><span class="mono">'+row[0]+' / '+tr(mode)+'</span><strong>'+row[8]+'%</strong><small>'+tr(['Success rate','成功率'])+'<span>'+count+tr([' episodes',' 条任务'])+'</span>'+'</small></div>';
+  }).join('');
   $('#splits').innerHTML=views.map(([title],i)=>'<button aria-pressed="'+(i===split)+'" class="'+(i===split?'selected':'')+'">'+tr(title)+'</button>').join('');
   all('#splits button').forEach((b,i)=>b.onclick=()=>{
     split=i;metrics();all('#splits button')[i].focus({preventScroll:true});
   });
+  const headings=all('#results th').map(th=>th.textContent);
   $('tbody').innerHTML=views[split][1].map(i=>{
     const row=results[i];
-    return '<tr style="--sr:'+row[8]+'%">'+[row[2],row[3],...row.slice(6)].map(v=>'<td>'+(v||'—')+'</td>').join('')+'</tr>'
+    const label=row[2].replace(/^Single ([A-D]) · /, '<span class="preset">$1</span>');
+    return '<tr style="--sr:'+row[8]+'%">'+[label,Number(row[3]).toLocaleString('en-US'),...row.slice(6)].map((v,j)=>
+      '<td data-label="'+headings[j]+'">'+(v||'—')+'</td>').join('')+'</tr>'
   }).join('');
   $('#scope').textContent=tr(views[split][2]);
 }

@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Aggregate CSV](results.csv) · [Commands](SETUP.md#evaluation-presets)
 
-**Base** is the TopoJev agent with global node selection, an online graph and visual memory. In the panoramic ablations we independently enable RouteSkills and Movement Validation (MV). The model identifier used for the reported high-level decisions was `gpt-6.2-sol`.
+**Base** is the TopoJev agent with global node selection, an online graph and visual memory. In the panoramic ablations we independently enable RouteSkills and Movement Validation (MV). The R2R-CE, RxR-CE and HM3D-v2 runs used `gpt-6.2-sol` for high-level decisions. The OVON summary does not identify the model.
 
 NE is final geodesic error in meters. OSR measures whether the trajectory ever entered the success region. SR measures final success. SPL weights success by path efficiency. nDTW measures agreement with the reference trajectory. All except NE are percentages.
 
@@ -42,9 +42,14 @@ Each cell represents one episode. With aligned WP, elevation-aware MV gains 17 s
 
 | Evaluation | Episodes | NE ↓ | OSR ↑ | SR ↑ | SPL ↑ | nDTW ↑ |
 |:--|--:|--:|--:|--:|--:|--:|
-| RxR-CE · early panoramic Base | 100 | 4.45 | 71.00 | 68.00 | 52.04 | 66.97 |
-| HM3D-v2 · panoramic | 1,000 | 1.22 | 86.90 | 83.90 | 43.50 | — |
+| RxR-CE · val_unseen (en-US) | 1,223 | 4.32 | 68.77 | 67.21 | 53.09 | 70.18 |
+| HM3D-v2 · val | 1,000 | 1.22 | 86.90 | 83.90 | 43.50 | — |
+| HM3D-OVON · val_unseen | 3,000 | 2.52 | 68.67 | 65.47 | 46.17 | — |
 
-RxR-CE uses [100 US English guide instructions](../configs/subsets/rxr_en_us_100_ids.json). For the report's paired comparison with HarnessVLN, NE uses the 97 episodes with finite distances for both systems. Using all 100 TopoJev distances gives 4.35 m. The remaining metrics use 100 episodes. The optional collision-recovery experiment has a separate protocol.
+RxR-CE covers all 1,223 US English guide instructions in 11 unseen validation scenes. The panoramic agent used RouteSkills, movement validation and [local collision recovery](../vln_harness/rxr_tryout/README.md). It succeeded in 822 episodes. All 1,223 distances contributed to NE.
 
-HM3D-v2 uses 36 validation scenes and requires an explicit stop less than 1 m from a valid goal viewpoint. Category checks replace route clauses. The distributed [ObjectNav pilot manifests](BENCHMARKS.md) cover 20 cases per task. The full HM3D-v2 score above is a separate run. We do not report a full HM3D-OVON score.
+HM3D-v2 uses 36 validation scenes and requires an explicit stop less than 1 m from a valid goal viewpoint. Category checks replace route clauses.
+
+HM3D-OVON covers 36 unseen scenes and 49 target categories. TopoJev succeeded in 1,964 of 3,000 episodes. OSR uses the standard `oracle_success` field. The separate 3 m oracle rate was 77.20%.
+
+The [ObjectNav pilot manifests](BENCHMARKS.md) cover 20 cases per task. The table reports the full evaluations.

@@ -6,9 +6,9 @@
 <title>TopoJev — Training-Free Embodied Navigation</title>
 <meta name="description" content="Explore TopoJev through four synchronized navigation replays, an interactive method overview and embodied navigation results.">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=full-results">
 <script defer src="routes.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=full-results"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -91,7 +91,7 @@
   <div class="kicker" data-zh="实验结果">Results</div>
   <h2 data-zh="导航表现">Navigation performance</h2>
   <div id="scores"></div>
-  <div class="resultBar"><div id="splits"></div><a class="download" href="../docs/results.csv" download><span data-zh="下载 CSV">Download CSV</span> ↓</a></div>
+  <div class="resultBar"><div id="splits"></div><a class="download" href="../docs/results.csv?v=full-results" download><span data-zh="下载 CSV">Download CSV</span> ↓</a></div>
   <div class="scroll"><table><thead><tr><th data-zh="配置">Configuration</th><th data-zh="任务数">Episodes</th><th>NE ↓</th><th>OSR ↑</th><th>SR ↑</th><th>SPL ↑</th><th>nDTW ↑</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="scope"></p>
   <details><summary data-zh="指标说明">Metric definitions</summary><p class="note" data-zh="NE 为最终导航误差（米），OSR 衡量是否曾到达成功范围，SR 为最终成功率，SPL 为按路径长度加权的成功率，nDTW 为轨迹与参考路径的归一化相似度。除 NE 外，均以百分比表示。">NE is final geodesic error in meters. OSR measures entry into the success region at any point. SR measures final success. SPL weights success by path efficiency. nDTW measures agreement with the reference path. All except NE are percentages.</p></details>

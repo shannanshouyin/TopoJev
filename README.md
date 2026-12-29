@@ -31,12 +31,13 @@ The **panoramic** agent uses twelve RGB-D views per location. The **single-view*
 | Benchmark | Observation | Episodes | SR ↑ | SPL ↑ |
 |:--|:--|--:|--:|--:|
 | R2R-CE · val unseen | Panoramic | 1,839 | **69.77** | **58.77** |
+| RxR-CE · val unseen (en-US) | Panoramic | 1,223 | **67.21** | **53.09** |
 | HM3D-v2 · validation | Panoramic | 1,000 | **83.90** | **43.50** |
+| HM3D-OVON · val unseen | — | 3,000 | **65.47** | **46.17** |
 | R2R-CE · Native100 | Panoramic | 100 | 78.00 | 68.36 |
 | R2R-CE · Native100 | Single view | 100 | 65.00 | 56.18 |
-| RxR-CE · English subset | Panoramic, early configuration | 100 | 68.00 | 52.04 |
 
-SR and SPL are percentages. Native100 is a development subset of the full R2R-CE split. The RxR-CE row uses the early base agent. [Evaluation protocols and ablations](docs/RESULTS.md) · [Download aggregate scores](docs/results.csv)
+SR and SPL are percentages. Native100 is a development subset of the full R2R-CE split. The OVON summary omits the camera configuration. [Evaluation protocols and ablations](docs/RESULTS.md) · [Download aggregate scores](docs/results.csv)
 
 ## Quick start
 
