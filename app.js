@@ -203,7 +203,7 @@ function metrics() {
   $('tbody').innerHTML=views[split][1].map(i=>{
     const row=results[i];
     const label=row[2].replace(/^Single ([A-D]) · /, '<span class="preset">$1</span>');
-    return '<tr style="--sr:'+row[8]+'%">'+[label,Number(row[3]).toLocaleString('en-US'),...row.slice(6)].map((v,j)=>
+    return '<tr>'+[label,Number(row[3]).toLocaleString('en-US'),...row.slice(6)].map((v,j)=>
       '<td data-label="'+headings[j]+'">'+(v||'—')+'</td>').join('')+'</tr>'
   }).join('');
   $('#scope').textContent=tr(views[split][2]);
