@@ -115,7 +115,7 @@ th{background:var(--bg);font-size:13px}
 td:first-child,th:first-child{text-align:left;font-weight:700}
 .preset{display:inline-block;margin-right:12px;color:var(--sub);font:600 13px var(--mono)}
 #results tbody tr:last-child{background:#fff0e8}
-#results td:nth-child(5){color:#b1340e;font-weight:750}
+#results td strong{font-weight:800}
 details{margin-top:14px}
 summary{cursor:pointer}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px;font-family:var(--mono);padding:26px;background:white;border:1px solid var(--edge);border-radius:12px}

@@ -200,11 +200,18 @@ function metrics() {
     split=i;metrics();all('#splits button')[i].focus({preventScroll:true});
   });
   const headings=all('#results th').map(th=>th.textContent);
-  $('tbody').innerHTML=views[split][1].map(i=>{
-    const row=results[i];
+  const rows=views[split][1].map(i=>results[i]);
+  const best=headings.slice(2).map((heading,k)=>{
+    const values=rows.map(row=>parseFloat(row[6+k])).filter(Number.isFinite);
+    return heading.endsWith('↓') ? Math.min(...values) : Math.max(...values);
+  });
+  $('#results tbody').innerHTML=rows.map(row=>{
     const label=row[2].replace(/^Single ([A-D]) · /, '<span class="preset">$1</span>');
-    return '<tr>'+[label,Number(row[3]).toLocaleString('en-US'),...row.slice(6)].map((v,j)=>
-      '<td data-label="'+headings[j]+'">'+(v||'—')+'</td>').join('')+'</tr>'
+    const cells=row.slice(6).map((value,k)=>{
+      const isBest=parseFloat(value)===best[k];
+      return '<td data-label="'+headings[k+2]+'">'+(isBest?'<strong>'+value+'</strong>':value||'—')+'</td>';
+    });
+    return '<tr><td>'+label+'</td><td data-label="'+headings[1]+'">'+Number(row[3]).toLocaleString('en-US')+'</td>'+cells.join('')+'</tr>';
   }).join('');
   $('#scope').textContent=tr(views[split][2]);
 }
