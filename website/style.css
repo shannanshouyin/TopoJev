@@ -102,7 +102,7 @@ h2{font-size:clamp(32px,3vw,48px);font-weight:750;letter-spacing:-.045em;line-he
 #concepts > button.selected{color:#cf3b12}
 #concepts > button.selected:after{content:"−"}
 #concepts p{color:#525553;font-size:15px;line-height:1.65;padding-bottom:24px}
-#plate{position:relative;width:100%;background:white;border:1px solid var(--edge);border-radius:18px;display:grid;place-items:center;min-height:355px;padding:34px 18px;cursor:zoom-in}
+#plate{position:relative;width:100%;background:white;border:1px solid var(--edge);border-radius:18px;display:grid;place-items:center;min-height:355px;padding:46px 18px 22px;cursor:zoom-in}
 #plate svg,[data-close]{border:1px solid var(--edge);border-radius:50%;background:white;padding:8px;width:38px;height:38px}
 #plate svg,#figure button{position:absolute;top:6px;right:6px}
 #plate img{width:100%;max-height:425px;object-fit:contain}
@@ -147,8 +147,8 @@ aside{padding:18px;align-self:center}
 .dialogBottom{margin-top:18px}
 #finding{font-size:15px;color:#525553;max-width:76ch}
 #next{color:#bd3b12;padding:8px 0}
-#figure{width:96vw;padding:10px}
-#figure img{margin:auto;max-height:88vh;cursor:zoom-in}
+#figure{width:96vw;padding:46px 10px 10px}
+#figure img{margin:auto;max-height:min(88vh,calc(94dvh - 56px));cursor:zoom-in}
 #figure.zoom img{max-width:none;max-height:none;cursor:zoom-out}
 :lang(zh-CN) :is(h2,h3,.subtitle,#concepts > button){letter-spacing:0}
 @media(max-width:1050px){
@@ -166,7 +166,7 @@ nav a{line-height:44px}nav .active:after{display:none}
 #project:before{mask-image:linear-gradient(0deg,#0007,transparent 60%)}
 h1{font-size:clamp(44px,14vw,90px)}.subtitle{font-size:clamp(19px,4.8vw,24px);margin-block:16px}.authors{font-size:14px;justify-content:center;max-width:520px}.actions{margin-top:23px}
 .scene{margin:34px 0 10px;width:96%;max-width:560px}.tag{font-size:10px;padding:4px 8px}.tag:before{height:18px}.tag.start{top:calc(45.08% - 18px)}.tag.end{top:calc(40.35% - 18px)}
-#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 15px}.explain{display:block;margin-top:28px}#plate{min-height:0;margin-top:15px;padding:42px 9px 15px}
+#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 15px}.explain{display:block;margin-top:28px}#plate{min-height:0;margin-top:15px;padding:46px 9px 15px}
 #concepts > button{padding:15px 0;font-size:17px}.resultBar{align-items:flex-start;flex-direction:column}
 #scores{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}#scores strong{font-size:40px}.player{display:block}#movie{aspect-ratio:16/9}.plan{max-width:260px}
 .dialogBottom{align-items:flex-start;flex-direction:column;gap:6px}dialog{padding:16px}
