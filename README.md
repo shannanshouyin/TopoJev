@@ -4,7 +4,7 @@
 
 ### A Training-Free Harness for Embodied Navigation with a Global Topological Action Space
 
-**[Project website](https://shannanshouyin.github.io/TopoJev/)** · [Technical report](https://shannanshouyin.github.io/TopoJev/#technical-report) (coming soon)
+**[Project website](https://shannanshouyin.github.io/TopoActNav/)** · [Technical report](https://shannanshouyin.github.io/TopoActNav/#technical-report) (coming soon)
 
 [Quick start](#quick-start) · [Method](docs/METHOD.md) · [Results](docs/RESULTS.md) · [Installation](docs/SETUP.md) · [中文说明](docs/README.zh-CN.md)
 

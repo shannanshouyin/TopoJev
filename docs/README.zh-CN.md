@@ -1,6 +1,6 @@
 # TopoActNav · 基于全局拓扑动作空间的免训练具身导航框架
 
-**[项目主页](https://shannanshouyin.github.io/TopoJev/)** · [技术报告](https://shannanshouyin.github.io/TopoJev/#technical-report)（即将发布）
+**[项目主页](https://shannanshouyin.github.io/TopoActNav/)** · [技术报告](https://shannanshouyin.github.io/TopoActNav/#technical-report)（即将发布）
 
 [English](../README.md) · [安装与运行](SETUP.md) · [方法与案例](METHOD.md) · [实验结果](RESULTS.md)
 

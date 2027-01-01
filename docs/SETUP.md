@@ -2,6 +2,15 @@
 
 [Overview](../README.md) · [Method](METHOD.md) · [Results](RESULTS.md) · [ObjectNav](BENCHMARKS.md)
 
+## Get the code
+
+```bash
+git clone https://github.com/shannanshouyin/TopoActNav.git
+cd TopoActNav
+```
+
+If you cloned the repository under its previous name, run `git remote set-url origin https://github.com/shannanshouyin/TopoActNav.git` inside the existing checkout. You can keep its directory name and existing `TOPOJEV_*` environment variables.
+
 ## Environment
 
 The VLN runs used Linux x86-64, Python 3.7.12, PyTorch 1.9.1+cu111, torchvision 0.10.1+cu111, Habitat-Lab and headless Habitat-Sim 0.1.7, NumPy 1.20.3 and CMake 3.14.0. The reported hardware was an NVIDIA RTX 3060 with 12 GB of memory. These pins describe the evaluation environment. They depend on the availability of older packages.

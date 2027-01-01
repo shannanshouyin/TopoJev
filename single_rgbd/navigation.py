@@ -1,4 +1,4 @@
-"""Active visual sensing for the TopoJev structured instruction planner."""
+"""Active visual sensing for the TopoActNav structured instruction planner."""
 import copy
 import json
 import math

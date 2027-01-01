@@ -1,4 +1,4 @@
-"""Reproduce TopoJev's single-camera and panoramic R2R-CE runs on the same 100 IDs."""
+"""Reproduce TopoActNav's single-camera and panoramic R2R-CE runs on the same 100 IDs."""
 import argparse
 import os
 from pathlib import Path

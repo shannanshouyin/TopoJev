@@ -1,4 +1,4 @@
-"""Launch a TopoJev evaluation. Without --run, only validate local resources."""
+"""Launch a TopoActNav evaluation. Without --run, only validate local resources."""
 import argparse
 import os
 from pathlib import Path

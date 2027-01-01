@@ -1,6 +1,6 @@
 # TopoActNav project page
 
-Visit the [project page](https://shannanshouyin.github.io/TopoJev/) or open [index.html](index.html) from a checkout in a modern browser. All replays, styles and fonts load locally. The source also uses eight figures from [assets](../assets/) and the [results table](../docs/results.csv).
+Visit the [project page](https://shannanshouyin.github.io/TopoActNav/) or open [index.html](index.html) from a checkout in a modern browser. All replays, styles and fonts load locally. The source also uses eight figures from [assets](../assets/) and the [results table](../docs/results.csv).
 
 To prepare a standalone folder for offline review or a static host, run these commands from the repository root. Choose an empty output folder. Only the exported folder needs to be served.
 
@@ -13,7 +13,7 @@ Open [localhost](http://127.0.0.1:8080/). All paths are relative so the same dir
 
 ## Technical report
 
-The repository and the hero link to the same [report section](https://shannanshouyin.github.io/TopoJev/#technical-report). When the report is public, replace the notice in that section with the permanent report link. Keep the section ID for existing links and remove the pending labels in the hero and both READMEs.
+The repository and the hero link to the same [report section](https://shannanshouyin.github.io/TopoActNav/#technical-report). When the report is public, replace the notice in that section with the permanent report link. Keep the section ID for existing links and remove the pending labels in the hero and both READMEs.
 
 ## Replay provenance
 
