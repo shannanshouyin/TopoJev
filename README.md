@@ -4,16 +4,6 @@
 
 ### A Training-Free Harness for Embodied Navigation with a Global Topological Action Space
 
-Jiankun Peng<sup>1,2</sup> · Yongheng Li<sup>3</sup> · Junjie Huang<sup>4</sup> · Shuangshuang Hu<sup>2</sup> · Junyu Luo<sup>5</sup> · Jiangyuan Mei<sup>5</sup> · Jiyong Tan<sup>5*</sup> · Jianyuan Guo<sup>1*</sup>
-
-<sup>*</sup> Corresponding authors
-
-<sup>1</sup> City University of Hong Kong<br>
-<sup>2</sup> University of Chinese Academy of Sciences<br>
-<sup>3</sup> Yunnan University<br>
-<sup>4</sup> Peking University<br>
-<sup>5</sup> Shenzhen Intelligent Magic Cube Robot Co., Ltd.
-
 **[Project website](https://shannanshouyin.github.io/TopoJev/)** · [Technical report](https://shannanshouyin.github.io/TopoJev/#technical-report) (coming soon)
 
 [Quick start](#quick-start) · [Method](docs/METHOD.md) · [Results](docs/RESULTS.md) · [Installation](docs/SETUP.md) · [中文说明](docs/README.zh-CN.md)

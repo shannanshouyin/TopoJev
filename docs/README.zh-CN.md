@@ -1,15 +1,5 @@
 # TopoActNav · 基于全局拓扑动作空间的免训练具身导航框架
 
-Jiankun Peng<sup>1,2</sup> · Yongheng Li<sup>3</sup> · Junjie Huang<sup>4</sup> · Shuangshuang Hu<sup>2</sup> · Junyu Luo<sup>5</sup> · Jiangyuan Mei<sup>5</sup> · Jiyong Tan<sup>5*</sup> · Jianyuan Guo<sup>1*</sup>
-
-<sup>*</sup> 通讯作者
-
-<sup>1</sup> City University of Hong Kong<br>
-<sup>2</sup> University of Chinese Academy of Sciences<br>
-<sup>3</sup> Yunnan University<br>
-<sup>4</sup> Peking University<br>
-<sup>5</sup> Shenzhen Intelligent Magic Cube Robot Co., Ltd.
-
 **[项目主页](https://shannanshouyin.github.io/TopoJev/)** · [技术报告](https://shannanshouyin.github.io/TopoJev/#technical-report)（即将发布）
 
 [English](../README.md) · [安装与运行](SETUP.md) · [方法与案例](METHOD.md) · [实验结果](RESULTS.md)
