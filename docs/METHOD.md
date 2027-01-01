@@ -1,8 +1,8 @@
-# Navigation in TopoJev
+# Navigation in TopoActNav
 
 [Overview](../README.md) · [Evaluation](RESULTS.md) · [Setup](SETUP.md)
 
-## A decision can span several rooms
+## Global topological action space
 
 The graph contains **visited nodes** at observed poses and **frontiers** proposed by the frozen waypoint predictor. Each frontier keeps a link to the visited node and view that produced it. The agent has a view *toward* the frontier. It has yet to observe the scene from that frontier.
 
@@ -15,9 +15,21 @@ The graph contains **visited nodes** at observed poses and **frontiers** propose
 
 The controller and camera move in Habitat. The evaluator uses reference paths and goal distances for scoring. The planner receives observations, graph information, instruction state and execution feedback.
 
+## Hierarchical execution
+
+The model selects a destination. The planner computes a route through visited nodes to a source for that frontier, and the controller follows the route and attempts the final approach. The model can choose a distant frontier without specifying the intermediate turns.
+
+![Episode 439, from the choice of frontier g4 to 36 primitive actions](../assets/nonlocal.png)
+
+In the panoramic Base run of episode 439, the model inspected two stored views at node 6 and issued `move(g4)`. The controller went through nodes 4, 2 and 1. It traveled 4.75 m in 19 forward steps and 17 turns, finishing 8.6 cm from g4 without another model call.
+
 ## RouteSkills
 
-RouteSkills keeps the full instruction visible and tracks progress through its clauses. At each decision, the [task representation](../benchmarks/task_representation.py) selects up to two of the 18 conditional rules using the active clause and its neighbors. For example, “turn left at the end of the hallway” requires evidence that the hallway has ended. Seeing a left turn alone is insufficient.
+![Expert demonstrations distilled into skills that activate as the instruction progresses](../assets/routeskills.png)
+
+English R2R and RxR training demonstrations provide instructions, expert actions and reference paths. A frozen language model proposed conditional rules. The authors selected 30 representative rules from R2R and distilled them into 18 skills. Each skill specifies when it applies, what evidence supports completion and which mistake to avoid. The model weights remain frozen.
+
+RouteSkills keeps the full instruction visible and tracks progress through its clauses. At each decision, the [task representation](../benchmarks/task_representation.py) selects up to two skills using the active clause and its neighbors. For example, “turn left at the end of the hallway” requires evidence that the hallway has ended. Seeing a left turn alone is insufficient.
 
 The planner returns the next action and an updated task state together. It can cite [observations, inspected views and movement receipts](../benchmarks/skill21.py) and revise its assessment when new evidence arrives. If an update cites an unavailable view, the agent keeps the previous state. A legal action can still proceed.
 

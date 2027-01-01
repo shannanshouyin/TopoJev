@@ -1,4 +1,4 @@
-# TopoJev Skill2.1
+# TopoActNav Skill2.1
 
 Skill2.1 沿用 Skill2.0 的指令拆分、完成条件和动作预算，统一单视角 RGB-D 与全景的视觉证据编号。它不发起额外的模型请求。
 
@@ -21,7 +21,7 @@ Skill2.1 沿用 Skill2.0 的指令拆分、完成条件和动作预算，统一�
 以下命令只预检同一组 100 条 R2R-CE val_unseen 任务，不调用模型。正式测试需移除 `--check-only`，会产生 API 费用。代码或配置变化后请使用新输出目录，运行协议会检查源码哈希及版本。
 
 ```bash
-# 在 TopoJev 仓库根目录执行
+# 在 TopoActNav 仓库根目录执行
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate rsi
 bash scripts/run_single_rgbd.sh --skill-version 2.1 --output work/r2r_rgbd_sol62_skill21_001 --check-only

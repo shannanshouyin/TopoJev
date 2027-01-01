@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Aggregate CSV](results.csv) · [Commands](SETUP.md#evaluation-presets)
 
-**Base** is the TopoJev agent with global node selection, an online graph and visual memory. In the panoramic ablations we independently enable RouteSkills and Movement Validation (MV). The R2R-CE, RxR-CE and HM3D-v2 runs used `gpt-6.2-sol` for high-level decisions. The OVON summary does not identify the model.
+**Base** is the TopoActNav agent with the global topological action space, visual memory and multi-segment execution. In the panoramic ablations we independently enable RouteSkills and Movement Validation (MV). The R2R-CE, RxR-CE and HM3D-v2 runs used `gpt-6.2-sol` for high-level decisions. The OVON summary does not identify the model.
 
 NE is final geodesic error in meters. OSR measures whether the trajectory ever entered the success region. SR measures final success. SPL weights success by path efficiency. nDTW measures agreement with the reference trajectory. All except NE are percentages.
 
@@ -17,9 +17,9 @@ We use the original start poses in R2R-CE v1-3. [Native100](../configs/subsets/h
 | Native100 | Base | 3.20 | 79.00 | 74.00 | 63.60 | 73.69 |
 | Native100 | Base + RouteSkills | 2.92 | 81.00 | 76.00 | 65.38 | 76.07 |
 | Native100 | Base + MV | 2.63 | **82.00** | 75.00 | 64.38 | 75.47 |
-| Native100 | **TopoJev** | **2.56** | 81.00 | **78.00** | **68.36** | **77.96** |
+| Native100 | **TopoActNav** | **2.56** | 81.00 | **78.00** | **68.36** | **77.96** |
 | Full 1,839 | Base | 3.48 | **75.58** | 68.62 | 56.66 | 69.73 |
-| Full 1,839 | **TopoJev** | **3.32** | 75.37 | **69.77** | **58.77** | **71.54** |
+| Full 1,839 | **TopoActNav** | **3.32** | 75.37 | **69.77** | **58.77** | **71.54** |
 
 On the full split, the combined agent succeeds in 1,283 episodes compared with 1,262 for Base. Across matched episodes, 185 failures become successes and 164 successes become failures. Native100 and the full split are separate runs. Earlier Base and RouteSkills-only runs can also differ in implementation details.
 
@@ -38,6 +38,10 @@ All four runs use RouteSkills and the same Native100 IDs. Single-frame WP adapts
 
 Each cell represents one episode. With aligned WP, elevation-aware MV gains 17 successes and loses 16. The net change of one percentage point hides substantial differences across routes. [Example trajectories](METHOD.md)
 
+### Inference efficiency
+
+On the 51 Native100 episodes with paired API logs, TopoActNav averaged 8.02 model requests per episode and HarnessVLN averaged 22.18. These counts include inspections. A single movement decision can trigger multiple route segments. This comparison uses the paired subset only.
+
 ## RxR-CE and ObjectNav
 
 | Evaluation | Episodes | NE ↓ | OSR ↑ | SR ↑ | SPL ↑ | nDTW ↑ |
@@ -50,6 +54,6 @@ RxR-CE covers all 1,223 US English guide instructions in 11 unseen validation sc
 
 HM3D-v2 uses 36 validation scenes and requires an explicit stop less than 1 m from a valid goal viewpoint. Category checks replace route clauses.
 
-HM3D-OVON covers 36 unseen scenes and 49 target categories. TopoJev succeeded in 1,964 of 3,000 episodes. OSR uses the standard `oracle_success` field. The separate 3 m oracle rate was 77.20%.
+HM3D-OVON covers 36 unseen scenes and 49 target categories. TopoActNav succeeded in 1,964 of 3,000 episodes. OSR uses the standard `oracle_success` field. The separate 3 m oracle rate was 77.20%.
 
 The [ObjectNav pilot manifests](BENCHMARKS.md) cover 20 cases per task. The table reports the full evaluations.

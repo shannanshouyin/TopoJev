@@ -7,7 +7,7 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
-FIGURES = ('architecture', 'hallway', 'blocked', 'elevation')
+FIGURES = ('overview', 'architecture', 'nonlocal', 'routeskills', 'hallway', 'movement', 'blocked', 'elevation')
 EPISODES = ('655', '516', '568', '232')
 
 

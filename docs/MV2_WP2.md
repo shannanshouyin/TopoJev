@@ -7,7 +7,7 @@
 以下示例使用同一组 100 个 R2R-CE val_unseen ID。保留 `--check-only` 只检查资源和协议。移除后会调用付费 API。
 
 ```bash
-# 在 TopoJev 仓库根目录执行
+# 在 TopoActNav 仓库根目录执行
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate rsi
 

@@ -1,6 +1,6 @@
-# TopoJev project page
+# TopoActNav project page
 
-Visit the [project page](https://shannanshouyin.github.io/TopoJev/) or open [index.html](index.html) from a checkout in a modern browser. All replays, styles and fonts load locally. The source also uses four figures from [assets](../assets/) and the [results table](../docs/results.csv).
+Visit the [project page](https://shannanshouyin.github.io/TopoJev/) or open [index.html](index.html) from a checkout in a modern browser. All replays, styles and fonts load locally. The source also uses eight figures from [assets](../assets/) and the [results table](../docs/results.csv).
 
 To prepare a standalone folder for offline review or a static host, run these commands from the repository root. Choose an empty output folder. Only the exported folder needs to be served.
 

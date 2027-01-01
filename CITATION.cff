@@ -1,19 +1,31 @@
 cff-version: 1.2.0
-message: "Please cite the TopoJev software if you use this repository."
+message: "Please cite the TopoActNav software if you use this repository."
 type: software
-title: "TopoJev: A Training-Free Agent Harness for Embodied Navigation via Jev-Inspired Node Selection"
+title: "TopoActNav: A Training-Free Harness for Embodied Navigation with a Global Topological Action Space"
 authors:
   - family-names: Peng
     given-names: Jiankun
+    affiliation: "City University of Hong Kong and University of Chinese Academy of Sciences"
   - family-names: Li
     given-names: Yongheng
+    affiliation: "Yunnan University"
   - family-names: Huang
     given-names: Junjie
+    affiliation: "Peking University"
   - family-names: Hu
     given-names: Shuangshuang
+    affiliation: "University of Chinese Academy of Sciences"
+  - family-names: Luo
+    given-names: Junyu
+    affiliation: "Shenzhen Intelligent Magic Cube Robot Co., Ltd."
+  - family-names: Mei
+    given-names: Jiangyuan
+    affiliation: "Shenzhen Intelligent Magic Cube Robot Co., Ltd."
   - family-names: Tan
     given-names: Jiyong
+    affiliation: "Shenzhen Intelligent Magic Cube Robot Co., Ltd."
   - family-names: Guo
     given-names: Jianyuan
+    affiliation: "City University of Hong Kong"
 repository-code: "https://github.com/shannanshouyin/TopoJev"
 license: MIT

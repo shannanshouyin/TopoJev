@@ -1,4 +1,4 @@
-# TopoJev 单视角 RGB-D 模式
+# TopoActNav 单视角 RGB-D 模式
 
 适用于 R2R-CE val_unseen。正式配置使用 `python scripts/evaluate.py single`。默认模型为 `gpt-6.2-sol`，可通过 `TOPOJEV_MODEL` 指定，返回的模型标识须与请求一致。[模型配置与安装](../docs/SETUP.md)。
 
@@ -9,7 +9,7 @@
 在 WSL 中运行预检查。它只核对配置、任务清单和资源。
 
 ```bash
-# 在 TopoJev 仓库根目录执行
+# 在 TopoActNav 仓库根目录执行
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate rsi
 bash scripts/run_single_rgbd.sh --output work/r2r_rgbd_sol62_skill21_001 --check-only

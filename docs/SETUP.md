@@ -1,4 +1,4 @@
-# Installing and running TopoJev
+# Installing and running TopoActNav
 
 [Overview](../README.md) · [Method](METHOD.md) · [Results](RESULTS.md) · [ObjectNav](BENCHMARKS.md)
 
