@@ -3,12 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TopoJev — Training-Free Embodied Navigation</title>
-<meta name="description" content="Explore TopoJev through four synchronized navigation replays, an interactive method overview and embodied navigation results.">
+<title>TopoActNav: A Training-Free Harness for Embodied Navigation with a Global Topological Action Space</title>
+<meta name="description" content="TopoActNav lets a frozen multimodal model select a destination beyond the current view. Explore multi-segment navigation, RouteSkills and Movement Validation through recorded episodes.">
+<meta name="author" content="Jiankun Peng">
+<meta name="author" content="Yongheng Li">
+<meta name="author" content="Junjie Huang">
+<meta name="author" content="Shuangshuang Hu">
+<meta name="author" content="Junyu Luo">
+<meta name="author" content="Jiangyuan Mei">
+<meta name="author" content="Jiyong Tan">
+<meta name="author" content="Jianyuan Guo">
+<link rel="canonical" href="https://shannanshouyin.github.io/TopoJev/">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=best-metrics">
+<link rel="stylesheet" href="style.css?v=topoactnav">
 <script defer src="routes.js"></script>
-<script defer src="app.js?v=best-metrics"></script>
+<script defer src="app.js?v=topoactnav"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -23,7 +32,7 @@
 </svg>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#project"><img src="mark.svg" alt="">TopoJev</a>
+    <a class="brand" href="#project"><img src="mark.svg" alt="">TopoActNav</a>
     <nav id="sections">
       <a href="#project" data-zh="主页">Overview</a>
       <a href="#demos" data-zh="演示">Demos</a>
@@ -43,9 +52,22 @@
   <div class="wrap hero">
     <div class="intro">
       <div class="kicker" data-zh="具身导航研究">Embodied navigation</div>
-      <h1>TopoJev</h1>
-      <p class="subtitle" data-zh="基于 Jev 式节点选择的&#10;免训练具身导航智能体框架">A Training-Free Agent Harness for Embodied Navigation via Jev-Inspired Node Selection</p>
-      <div class="authors">Jiankun Peng <i>·</i> Yongheng Li <i>·</i> Junjie Huang<br>Shuangshuang Hu <i>·</i> Jiyong Tan <i>·</i> Jianyuan Guo</div>
+      <h1>TopoActNav</h1>
+      <p class="subtitle" data-zh="基于全局拓扑动作空间的&#10;免训练具身导航框架">A Training-Free Harness for Embodied Navigation with a Global Topological Action Space</p>
+      <div class="authors">
+        <span>Jiankun Peng<sup>1,2</sup></span>
+        <span>Yongheng Li<sup>3</sup></span>
+        <span>Junjie Huang<sup>4</sup></span>
+        <span>Shuangshuang Hu<sup>2</sup></span>
+        <span>Junyu Luo<sup>5</sup></span>
+        <span>Jiangyuan Mei<sup>5</sup></span>
+        <span>Jiyong Tan<sup>5*</sup></span>
+        <span>Jianyuan Guo<sup>1*</sup></span>
+      </div>
+      <div class="credits">
+        <span data-zh="* 通讯作者">* Corresponding authors</span>
+        <button id="affiliations" aria-haspopup="dialog" aria-controls="institutions" data-zh="作者单位">Affiliations</button>
+      </div>
       <div class="actions">
         <button class="btn solid" id="watch"><svg><use href="#play"/></svg><span data-zh="观看演示">Watch demo</span></button>
         <a class="btn" href="https://github.com/shannanshouyin/TopoJev"><svg><use href="#github"/></svg><span data-zh="源代码">Code</span><svg class="small"><use href="#external"/></svg></a>
@@ -80,10 +102,11 @@
 <section id="method" class="tinted">
   <div class="wrap block">
     <div class="kicker" data-zh="方法">Method</div>
-    <h2 data-zh="智能体如何选择下一站">How TopoJev navigates</h2>
+    <h2 data-zh="一次决策，跨越多段路径">One decision, multiple route segments</h2>
+    <p class="method-lead" data-zh="走过一个岔路口之后，还能直接选择刚才看到的门口吗？TopoActNav 将探索过的路径和待探索的分支保存在同一张图上。多模态模型选择目的地，控制器负责沿途的转向与前进。">Can an agent choose a doorway it passed several rooms ago? TopoActNav keeps earlier branches available on a growing map. A multimodal model selects the destination and a controller handles the turns and forward steps along the way.</p>
     <div class="explain">
       <div id="concepts"></div>
-      <button id="plate" aria-label="Expand figure"><img loading="lazy" src="assets/architecture.png" alt="TopoJev architecture"><svg><use href="#expand"/></svg></button>
+      <button id="plate" aria-label="Expand figure"><img loading="lazy" src="assets/overview.png?v=topoactnav" alt="Global topological action space"><svg><use href="#expand"/></svg></button>
     </div>
   </div>
 </section>
@@ -91,7 +114,7 @@
   <div class="kicker" data-zh="实验结果">Results</div>
   <h2 data-zh="导航表现">Navigation performance</h2>
   <div id="scores"></div>
-  <div class="resultBar"><div id="splits"></div><a class="download" href="results.csv?v=full-results" download><span data-zh="下载 CSV">Download CSV</span> ↓</a></div>
+  <div class="resultBar"><div id="splits"></div><a class="download" href="results.csv?v=topoactnav" download><span data-zh="下载 CSV">Download CSV</span> ↓</a></div>
   <div class="scroll"><table><thead><tr><th data-zh="配置">Configuration</th><th data-zh="任务数">Episodes</th><th>NE ↓</th><th>OSR ↑</th><th>SR ↑</th><th>SPL ↑</th><th>nDTW ↑</th></tr></thead><tbody></tbody></table></div>
   <p class="note" id="scope"></p>
   <details><summary data-zh="指标说明">Metric definitions</summary><p class="note" data-zh="NE 为最终导航误差（米），OSR 衡量是否曾到达成功范围，SR 为最终成功率，SPL 为按路径长度加权的成功率，nDTW 为轨迹与参考路径的归一化相似度。除 NE 外，均以百分比表示。">NE is final geodesic error in meters. OSR measures entry into the success region at any point. SR measures final success. SPL weights success by path efficiency. nDTW measures agreement with the reference path. All except NE are percentages.</p></details>
@@ -100,18 +123,28 @@
   <div class="wrap block">
     <div id="technical-report">
       <h2 data-zh="技术报告">Technical report</h2>
-      <p class="note"><span data-zh="报告正在准备中。你可以先浏览">The report is in preparation. Explore the </span><a href="#method" data-zh="方法介绍">method</a><span data-zh="和"> and </span><a href="#results" data-zh="实验结果">results</a><span data-zh="。"> in the meantime.</span></p>
+      <p class="note"><span data-zh="报告链接将在公开后更新。你可以先浏览">The report link will appear here when it is public. Explore the </span><a href="#method" data-zh="方法介绍">method</a><span data-zh="和"> and </span><a href="#results" data-zh="实验结果">results</a><span data-zh="。"> in the meantime.</span></p>
     </div>
     <div class="sectionHead"><h2 data-zh="引用项目">Citation</h2><button id="copyBib" class="btn"><svg><use href="#copy"/></svg><span data-zh="复制 BibTeX">Copy BibTeX</span></button></div>
-    <pre><code>@software{topojev,
-  title  = {{TopoJev}: A Training-Free Agent Harness for Embodied Navigation via {Jev}-Inspired Node Selection},
-  author = {Peng, Jiankun and Li, Yongheng and Huang, Junjie and Hu, Shuangshuang and Tan, Jiyong and Guo, Jianyuan},
+    <pre><code>@software{topoactnav,
+  title  = {{TopoActNav}: A Training-Free Harness for Embodied Navigation with a Global Topological Action Space},
+  author = {Peng, Jiankun and Li, Yongheng and Huang, Junjie and Hu, Shuangshuang and Luo, Junyu and Mei, Jiangyuan and Tan, Jiyong and Guo, Jianyuan},
   url    = {https://github.com/shannanshouyin/TopoJev}
 }</code></pre>
   </div>
 </section>
 </main>
-<footer class="wrap bar"><a class="brand" href="#project"><img src="mark.svg" alt="">TopoJev</a><span>Matterport3D · Habitat · VLN-CE</span><a href="#project"><span data-zh="回到顶部">Back to top</span> ↑</a></footer>
+<footer class="wrap bar"><a class="brand" href="#project"><img src="mark.svg" alt="">TopoActNav</a><span>Matterport3D · Habitat · VLN-CE</span><a href="#project"><span data-zh="回到顶部">Back to top</span> ↑</a></footer>
+<dialog id="institutions" aria-labelledby="institutionTitle">
+  <div class="dialogTop"><h3 id="institutionTitle" data-zh="作者单位">Affiliations</h3><button data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
+  <ol>
+          <li>City University of Hong Kong</li>
+          <li>University of Chinese Academy of Sciences</li>
+          <li>Yunnan University</li>
+          <li>Peking University</li>
+          <li>Shenzhen Intelligent Magic Cube Robot Co., Ltd.</li>
+  </ol>
+</dialog>
 <dialog id="replay" aria-labelledby="replayName">
   <div class="dialogTop"><div><small class="mono" id="episode"></small><h3 id="replayName"></h3></div><button data-close aria-label="Close"><svg><use href="#close"/></svg></button></div>
   <div class="player">
