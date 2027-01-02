@@ -161,7 +161,7 @@ function method() {
     button.onclick=()=>openFigure('assets/'+example[0]+'.png?v=topoactnav',button.textContent);
     $('#concepts p').append(button);
   }
-  $('#plate img').src='assets/'+concepts[concept][0]+'.png?v=figures-3';
+  $('#plate img').src='assets/'+concepts[concept][0]+'.png?v=figures-4';
   $('#plate img').alt=tr(concepts[concept][1]);
 }
 $('#plate').onclick=()=>openFigure($('#plate img').src,$('#plate img').alt);
